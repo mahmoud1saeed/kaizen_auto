@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaizen Auto — إضافة صنف</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-slate-navy': '#0F172A',
+        'automotive-amber': '#D97706',
+        'cool-off-white': '#F8FAFC',
+        'crisp-white': '#FFFFFF',
+        'card-border': '#E2E8F0',
+        'emerald': '#16A34A',
+        'crimson': '#DC2626',
+        'amber-tint': '#FFEDE3',
+        'amber-text': '#904D00',
+        'emerald-tint': '#DCFCE7',
+        'emerald-text': '#005320',
+        'crimson-tint': '#FFEDEA',
+        'crimson-text': '#93000B',
+        'light-primary': '#0F172A',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#D97706',
+        'light-on-secondary': '#2F1500',
+        'light-surface': '#F8FAFC',
+        'light-surface-card': '#FFFFFF',
+        'light-surface-muted': '#F1F5F9',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#E2E8F0',
+        'light-outline-strong': '#CBD5E1',
+        'light-success': '#16A34A',
+        'light-on-success': '#002109',
+        'light-error': '#DC2626',
+        'light-on-error': '#F9F7F7',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'title': ['"Cairo"', 'sans-serif'],
+        'body': ['"Cairo"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '800' }],
+        'headline-lg': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface flex flex-col justify-end relative overflow-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Dimmed Background Inventory Context -->
+    <div aria-hidden="true" class="absolute inset-0 flex flex-col pointer-events-none select-none">
+      <div class="bg-crisp-white border-b border-card-border px-page-margin py-gutter-md flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-9 rounded-md bg-light-primary flex items-center justify-center text-light-on-primary">
+            <span class="material-symbols-outlined text-[20px]">inventory_2</span>
+          </div>
+          <span class="font-headline text-headline-md text-light-on-surface">المخزون</span>
+        </div>
+        <div class="w-10 h-10 rounded-full bg-crisp-white border border-card-border flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">category</span>
+        </div>
+      </div>
+
+      <div class="p-page-margin flex flex-col gap-gutter-md">
+        <div class="bg-crisp-white border border-card-border rounded-md px-gutter-lg py-gutter-md text-light-on-surface-variant text-body-md">
+          ابحث باسم الصنف...
+        </div>
+        <div class="bg-crisp-white border border-card-border rounded-lg p-gutter-lg flex items-center justify-between">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="text-label-sm text-light-on-surface-variant">زيوت</span>
+            <span class="font-title text-title-sm text-light-on-surface">موبيل 1 5W-30 - 4 لتر</span>
+          </div>
+          <span class="rounded-full bg-emerald-tint px-gutter-md py-gutter-xs text-label-sm text-emerald-text">14 قطعة</span>
+        </div>
+        <div class="bg-crisp-white border border-card-border rounded-lg p-gutter-lg flex items-center justify-between">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="text-label-sm text-light-on-surface-variant">فلاتر</span>
+            <span class="font-title text-title-sm text-light-on-surface">فلتر زيت تويوتا أصلي</span>
+          </div>
+          <span class="rounded-full bg-crimson-tint px-gutter-md py-gutter-xs text-label-sm text-crimson-text">2 قطعة</span>
+        </div>
+      </div>
+
+      <!-- Scrim Overlay -->
+      <div class="absolute inset-0 bg-deep-slate-navy/50"></div>
+    </div>
+
+    <!-- Bottom Sheet Modal -->
+    <section role="dialog" aria-modal="true" aria-labelledby="sheet-title" class="relative z-20 w-full bg-crisp-white rounded-t-xl border-t border-card-border px-page-margin pt-gutter-md pb-gutter-xl flex flex-col gap-gutter-lg">
+      <!-- Drag Handle -->
+      <div class="w-10 h-1 rounded-full bg-light-outline-strong mx-auto" aria-hidden="true"></div>
+
+      <!-- Modal Header -->
+      <header class="flex items-center justify-between">
+        <h1 id="sheet-title" data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">إضافة صنف جديد</h1>
+
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="إغلاق" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-crisp-white border border-card-border text-light-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted active:scale-[0.96]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <!-- Form -->
+      <form class="flex flex-col gap-gutter-lg" onsubmit="return false;">
+
+        <!-- Required Field 1: التصنيف Dropdown -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="item-category" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
+            التصنيف <span class="text-crimson-text" aria-hidden="true">*</span>
+          </label>
+          <select id="item-category" required class="w-full bg-crisp-white border border-card-border rounded-md px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface focus:outline-none focus:border-deep-slate-navy focus:ring-1 focus:ring-deep-slate-navy">
+            <option value="زيوت">زيوت</option>
+            <option value="فلاتر">فلاتر</option>
+            <option value="قطع غيار">قطع غيار</option>
+            <option value="إضافات">إضافات</option>
+          </select>
+        </div>
+
+        <!-- Required Field 2: اسم الصنف -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="item-name" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
+            اسم الصنف <span class="text-crimson-text" aria-hidden="true">*</span>
+          </label>
+          <input id="item-name" type="text" required placeholder="مثال: زيت شل هيلكس 5W-30" class="w-full bg-crisp-white border border-card-border rounded-md px-gutter-md py-gutter-md font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-deep-slate-navy focus:ring-1 focus:ring-deep-slate-navy">
+        </div>
+
+        <!-- Required Field 3: عدد القطع with +/- Stepper -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="item-qty" class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
+            عدد القطع <span class="text-crimson-text" aria-hidden="true">*</span>
+          </label>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="qty-minus" type="button" aria-label="إنقاص عدد القطع" class="w-11 h-11 shrink-0 rounded-md bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline active:scale-[0.97] transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove</span>
+            </button>
+
+            <input id="item-qty" type="number" min="0" value="1" required class="flex-1 h-11 bg-crisp-white border border-card-border rounded-md px-gutter-md text-center font-headline text-title-md text-light-on-surface tabular-nums focus:outline-none focus:border-deep-slate-navy focus:ring-1 focus:ring-deep-slate-navy">
+
+            <button id="qty-plus" type="button" aria-label="زيادة عدد القطع" class="w-11 h-11 shrink-0 rounded-md bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline active:scale-[0.97] transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsed Expandable Section: حقول اختيارية (السعر وحد النواقص) -->
+        <div class="border border-card-border rounded-md bg-light-surface overflow-hidden">
+          <button id="toggle-optional" type="button" aria-expanded="false" aria-controls="optional-fields" class="w-full px-gutter-md py-gutter-md flex items-center justify-between gap-gutter-sm text-light-on-surface hover:bg-light-surface-muted transition-colors duration-state-change">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">حقول اختيارية (السعر وحد النواقص)</span>
+            <span id="toggle-icon" class="material-symbols-outlined text-[20px] text-light-on-surface-variant transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div id="optional-fields" hidden class="px-gutter-md pb-gutter-md pt-gutter-xs flex flex-col gap-gutter-md border-t border-card-border bg-crisp-white">
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="buy-price" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">سعر الشراء</label>
+                <input id="buy-price" type="number" min="0" placeholder="0 ج.م" class="w-full bg-crisp-white border border-card-border rounded-md px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface tabular-nums placeholder:text-light-on-surface-variant focus:outline-none focus:border-deep-slate-navy focus:ring-1 focus:ring-deep-slate-navy">
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="sell-price" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">سعر البيع</label>
+                <input id="sell-price" type="number" min="0" placeholder="0 ج.م" class="w-full bg-crisp-white border border-card-border rounded-md px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface tabular-nums placeholder:text-light-on-surface-variant focus:outline-none focus:border-deep-slate-navy focus:ring-1 focus:ring-deep-slate-navy">
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="low-stock-threshold" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">حد النواقص</label>
+              <input id="low-stock-threshold" type="number" min="0" placeholder="مثال: 3" class="w-full bg-crisp-white border border-card-border rounded-md px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface tabular-nums placeholder:text-light-on-surface-variant focus:outline-none focus:border-deep-slate-navy focus:ring-1 focus:ring-deep-slate-navy">
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="item-notes" class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">ملاحظات</label>
+              <textarea id="item-notes" rows="2" placeholder="ملاحظات إضافية عن الصنف..." class="w-full bg-crisp-white border border-card-border rounded-md px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-deep-slate-navy focus:ring-1 focus:ring-deep-slate-navy"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full-Width Navy CTA -->
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center rounded-md bg-light-primary text-light-on-primary px-gutter-lg py-gutter-md font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-slate-navy focus-visible:ring-offset-2">
+          <span data-design-text-token="label-lg">حفظ الصنف</span>
+        </button>
+
+      </form>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      const qtyInput = document.getElementById('item-qty');
+      const minusBtn = document.getElementById('qty-minus');
+      const plusBtn = document.getElementById('qty-plus');
+      const toggleBtn = document.getElementById('toggle-optional');
+      const optionalPanel = document.getElementById('optional-fields');
+      const toggleIcon = document.getElementById('toggle-icon');
+
+      minusBtn.addEventListener('click', () => {
+        const current = parseInt(qtyInput.value || '0', 10);
+        qtyInput.value = String(Math.max(0, current - 1));
+      });
+
+      plusBtn.addEventListener('click', () => {
+        const current = parseInt(qtyInput.value || '0', 10);
+        qtyInput.value = String(current + 1);
+      });
+
+      toggleBtn.addEventListener('click', () => {
+        const expanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+        const next = !expanded;
+        toggleBtn.setAttribute('aria-expanded', String(next));
+        optionalPanel.hidden = !next;
+        toggleIcon.style.transform = next ? 'rotate(180deg)' : 'rotate(0deg)';
+      });
+    })();
+  </script>
+
+
+</body></html>

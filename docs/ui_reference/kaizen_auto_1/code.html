@@ -1,0 +1,341 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaizen Auto — لوحة التحكم</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-slate-navy': '#0F172A',
+        'automotive-amber': '#D97706',
+        'cool-off-white': '#F8FAFC',
+        'crisp-white': '#FFFFFF',
+        'card-border': '#E2E8F0',
+        'emerald': '#16A34A',
+        'crimson': '#DC2626',
+        'amber-tint': '#FFEDE3',
+        'amber-text': '#904D00',
+        'emerald-tint': '#DCFCE7',
+        'emerald-text': '#005320',
+        'crimson-tint': '#FFEDEA',
+        'crimson-text': '#93000B',
+        'light-primary': '#0F172A',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#D97706',
+        'light-on-secondary': '#2F1500',
+        'light-surface': '#F8FAFC',
+        'light-surface-card': '#FFFFFF',
+        'light-surface-muted': '#F1F5F9',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#E2E8F0',
+        'light-outline-strong': '#CBD5E1',
+        'light-success': '#16A34A',
+        'light-on-success': '#002109',
+        'light-error': '#DC2626',
+        'light-on-error': '#F9F7F7',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'title': ['"Cairo"', 'sans-serif'],
+        'body': ['"Cairo"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '800' }],
+        'headline-lg': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar (RTL: Title on right, Settings gear on left) -->
+    <header class="sticky top-0 z-20 bg-crisp-white border-b border-card-border px-page-margin py-gutter-md flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-md bg-light-primary flex items-center justify-center text-light-on-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">oil_barrel</span>
+        </div>
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tracking-tight" dir="ltr">Kaizen Auto</h1>
+      </div>
+
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="الإعدادات" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-crisp-white border border-card-border text-light-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-slate-navy">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+      </button>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-24 flex flex-col gap-gutter-xl">
+
+      <!-- Quick Actions Row -->
+      <section aria-label="إجراءات سريعة" class="grid grid-cols-3 gap-gutter-sm items-stretch">
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="h-full inline-flex items-center justify-center rounded-md bg-light-primary text-light-on-primary px-gutter-sm py-gutter-md font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-slate-navy">
+          <span data-design-text-token="label-md">+ فاتورة بيع</span>
+        </button>
+
+        <!-- COMPONENT: button-secondary-amber -->
+        <button data-component-id="button-secondary-amber" data-component-type="button" data-component-variant="secondary" type="button" class="h-full inline-flex items-center justify-center rounded-md bg-crisp-white border border-automotive-amber text-amber-text px-gutter-sm py-gutter-md font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-amber-tint active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-automotive-amber">
+          <span data-design-text-token="label-md">+ فاتورة شراء</span>
+        </button>
+
+        <!-- COMPONENT: button-surface-card -->
+        <button data-component-id="button-surface-card" data-component-type="button" data-component-variant="tertiary" type="button" class="h-full inline-flex items-center justify-center rounded-md bg-crisp-white border border-card-border text-light-on-surface px-gutter-sm py-gutter-md font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-slate-navy">
+          <span data-design-text-token="label-md">+ إضافة صنف</span>
+        </button>
+      </section>
+
+      <!-- 2x2 KPI Summary Grid -->
+      <section aria-label="ملخص الأداء" class="grid grid-cols-2 gap-gutter-md items-stretch">
+        <!-- KPI 1: مبيعات اليوم -->
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="h-full bg-crisp-white border border-card-border rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">مبيعات اليوم</h2>
+            <span class="material-symbols-outlined text-[18px] text-deep-slate-navy" aria-hidden="true">payments</span>
+          </header>
+          <div>
+            <p class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">4,850 ج.م</p>
+          </div>
+        </article>
+
+        <!-- KPI 2: نواقص المخزون -->
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="h-full bg-crisp-white border border-card-border rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">نواقص المخزون</h2>
+            <span class="material-symbols-outlined text-[18px] text-crimson" aria-hidden="true">warning</span>
+          </header>
+          <div>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center rounded-full bg-crimson-tint px-gutter-md py-gutter-xs font-headline text-title-md text-crimson-text tabular-nums">
+              <span data-design-text-token="title-md">5 أصناف</span>
+            </span>
+          </div>
+        </article>
+
+        <!-- KPI 3: مستحقات لك (Emerald Tint) -->
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="filled" class="h-full bg-emerald-tint border border-card-border rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-label text-label-md text-emerald-text" data-design-text-token="label-md">مستحقات لك</h2>
+            <span class="material-symbols-outlined text-[18px] text-emerald-text" aria-hidden="true">arrow_downward</span>
+          </header>
+          <div>
+            <p class="font-headline text-headline-md text-emerald-text tabular-nums" data-design-text-token="headline-md">3,200 ج.م</p>
+          </div>
+        </article>
+
+        <!-- KPI 4: مستحقات عليك (Amber Tint) -->
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="filled" class="h-full bg-amber-tint border border-card-border rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-xs">
+            <h2 class="font-label text-label-md text-amber-text" data-design-text-token="label-md">مستحقات عليك</h2>
+            <span class="material-symbols-outlined text-[18px] text-amber-text" aria-hidden="true">arrow_upward</span>
+          </header>
+          <div>
+            <p class="font-headline text-headline-md text-amber-text tabular-nums" data-design-text-token="headline-md">1,500 ج.م</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Section: تنبيهات النواقص -->
+      <section aria-labelledby="section-low-stock" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 id="section-low-stock" class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">تنبيهات النواقص</h2>
+          <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">عرض الكل</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <!-- Alert Card 1 -->
+          <!-- COMPONENT: card-action -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="outlined" class="bg-crisp-white border border-card-border rounded-md p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h3 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">زيت شل هيلكس 5W-30</h3>
+              <span data-component-id="badge-category" data-component-type="badge" data-component-variant="status" class="inline-flex w-fit items-center rounded-full bg-light-surface-muted px-gutter-sm py-0.5 font-label text-label-sm text-light-on-surface-variant">
+                <span data-design-text-token="label-sm">زيوت</span>
+              </span>
+            </div>
+            <footer>
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center rounded-full bg-crimson-tint px-gutter-md py-gutter-xs font-label text-label-sm text-crimson-text tabular-nums">
+                <span data-design-text-token="label-sm">متبقي 2</span>
+              </span>
+            </footer>
+          </article>
+
+          <!-- Alert Card 2 -->
+          <!-- COMPONENT: card-action -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="outlined" class="bg-crisp-white border border-card-border rounded-md p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h3 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">فلتر زيت تويوتا أصلي</h3>
+              <span data-component-id="badge-category" data-component-type="badge" data-component-variant="status" class="inline-flex w-fit items-center rounded-full bg-light-surface-muted px-gutter-sm py-0.5 font-label text-label-sm text-light-on-surface-variant">
+                <span data-design-text-token="label-sm">فلاتر</span>
+              </span>
+            </div>
+            <footer>
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center rounded-full bg-crimson-tint px-gutter-md py-gutter-xs font-label text-label-sm text-crimson-text tabular-nums">
+                <span data-design-text-token="label-sm">متبقي 1</span>
+              </span>
+            </footer>
+          </article>
+
+          <!-- Alert Card 3 -->
+          <!-- COMPONENT: card-action -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="outlined" class="bg-crisp-white border border-card-border rounded-md p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h3 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">تيل فرامل أمامي بوش</h3>
+              <span data-component-id="badge-category" data-component-type="badge" data-component-variant="status" class="inline-flex w-fit items-center rounded-full bg-light-surface-muted px-gutter-sm py-0.5 font-label text-label-sm text-light-on-surface-variant">
+                <span data-design-text-token="label-sm">قطع غيار</span>
+              </span>
+            </div>
+            <footer>
+              <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center rounded-full bg-crimson-tint px-gutter-md py-gutter-xs font-label text-label-sm text-crimson-text tabular-nums">
+                <span data-design-text-token="label-sm">متبقي 3</span>
+              </span>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- Section: آخر الفواتير -->
+      <section aria-labelledby="section-recent-invoices" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 id="section-recent-invoices" class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">آخر الفواتير</h2>
+          <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">السجل</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <!-- Invoice Row 1 -->
+          <!-- COMPONENT: card-interactive -->
+          <a href="#invoice-1" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-crisp-white border border-card-border rounded-md p-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h3 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">ورشة الأمل لصيانة السيارات</h3>
+              <p class="font-body text-label-md text-light-on-surface-variant tabular-nums" data-design-text-token="label-md">1,850 ج.م</p>
+            </div>
+            <span data-component-id="badge-status-paid" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-emerald-tint px-gutter-md py-gutter-xs font-label text-label-sm text-emerald-text">
+              <span data-design-text-token="label-sm">مدفوع</span>
+            </span>
+          </a>
+
+          <!-- Invoice Row 2 -->
+          <!-- COMPONENT: card-interactive -->
+          <a href="#invoice-2" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-crisp-white border border-card-border rounded-md p-gutter-md flex items-center justify-between gap-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <h3 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">مركز النصر للزيوت</h3>
+              <p class="font-body text-label-md text-light-on-surface-variant tabular-nums" data-design-text-token="label-md">2,400 ج.م</p>
+            </div>
+            <span data-component-id="badge-status-partial" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center rounded-full bg-amber-tint px-gutter-md py-gutter-xs font-label text-label-sm text-amber-text">
+              <span data-design-text-token="label-sm">دفع جزئي</span>
+            </span>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (4 tabs, RTL: الرئيسية, المخزون, الفواتير, الحسابات) -->
+    <nav aria-label="التنقل الرئيسي" class="fixed bottom-0 inset-x-0 z-20 max-w-[390px] mx-auto bg-crisp-white border-t border-card-border px-gutter-sm py-gutter-sm">
+      <div class="grid grid-cols-4 gap-gutter-xs">
+        <button type="button" data-nav-tab="home" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full bg-light-surface-muted inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px] text-light-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+          </span>
+          <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">الرئيسية</span>
+        </button>
+
+        <button type="button" data-nav-tab="inventory" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">المخزون</span>
+        </button>
+
+        <button type="button" data-nav-tab="invoices" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">الفواتير</span>
+        </button>
+
+        <button type="button" data-nav-tab="accounts" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance_wallet</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">الحسابات</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+
+</body></html>

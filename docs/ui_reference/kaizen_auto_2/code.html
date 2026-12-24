@@ -1,0 +1,428 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaizen Auto — المخزون</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-slate-navy': '#0F172A',
+        'automotive-amber': '#D97706',
+        'cool-off-white': '#F8FAFC',
+        'crisp-white': '#FFFFFF',
+        'card-border': '#E2E8F0',
+        'emerald': '#16A34A',
+        'crimson': '#DC2626',
+        'amber-tint': '#FFEDE3',
+        'amber-text': '#904D00',
+        'emerald-tint': '#DCFCE7',
+        'emerald-text': '#005320',
+        'crimson-tint': '#FFEDEA',
+        'crimson-text': '#93000B',
+        'light-primary': '#0F172A',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#D97706',
+        'light-on-secondary': '#2F1500',
+        'light-surface': '#F8FAFC',
+        'light-surface-card': '#FFFFFF',
+        'light-surface-muted': '#F1F5F9',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#E2E8F0',
+        'light-outline-strong': '#CBD5E1',
+        'light-success': '#16A34A',
+        'light-on-success': '#002109',
+        'light-error': '#DC2626',
+        'light-on-error': '#F9F7F7',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Cairo"', 'sans-serif'],
+        'headline': ['"Cairo"', 'sans-serif'],
+        'title': ['"Cairo"', 'sans-serif'],
+        'body': ['"Cairo"', 'sans-serif'],
+        'label': ['"Cairo"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '0px', fontWeight: '800' }],
+        'headline-lg': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar (RTL: Title on right, Manage Categories icon button on left) -->
+    <header class="sticky top-0 z-20 bg-crisp-white border-b border-card-border px-page-margin py-gutter-md flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-md bg-light-primary flex items-center justify-center text-light-on-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+        </div>
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">المخزون</h1>
+      </div>
+
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="إدارة التصنيفات" title="إدارة التصنيفات" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-crisp-white border border-card-border text-light-on-surface transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-slate-navy">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">category</span>
+      </button>
+    </header>
+
+    <!-- Main Inventory Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-36 flex flex-col gap-gutter-lg">
+
+      <!-- Search Bar -->
+      <div class="relative">
+        <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+        <input id="inventory-search" type="search" placeholder="ابحث باسم الصنف..." aria-label="ابحث باسم الصنف" class="w-full bg-crisp-white border border-card-border rounded-md pr-10 pl-gutter-lg py-gutter-md font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus:border-deep-slate-navy focus:ring-1 focus:ring-deep-slate-navy">
+      </div>
+
+      <!-- Horizontal Scrollable Category Filter Chips + Low Stock Toggle -->
+      <section aria-label="تصفية التصنيفات" class="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar pb-1">
+        <button type="button" data-filter-category="الكل" aria-pressed="true" class="shrink-0 inline-flex items-center rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md">الكل</span>
+        </button>
+
+        <button type="button" data-filter-category="زيوت" aria-pressed="false" class="shrink-0 inline-flex items-center rounded-full bg-crisp-white border border-card-border text-light-on-surface-variant px-gutter-lg py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted">
+          <span data-design-text-token="label-md">زيوت</span>
+        </button>
+
+        <button type="button" data-filter-category="فلاتر" aria-pressed="false" class="shrink-0 inline-flex items-center rounded-full bg-crisp-white border border-card-border text-light-on-surface-variant px-gutter-lg py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted">
+          <span data-design-text-token="label-md">فلاتر</span>
+        </button>
+
+        <button type="button" data-filter-category="قطع غيار" aria-pressed="false" class="shrink-0 inline-flex items-center rounded-full bg-crisp-white border border-card-border text-light-on-surface-variant px-gutter-lg py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted">
+          <span data-design-text-token="label-md">قطع غيار</span>
+        </button>
+
+        <button type="button" data-filter-category="إضافات" aria-pressed="false" class="shrink-0 inline-flex items-center rounded-full bg-crisp-white border border-card-border text-light-on-surface-variant px-gutter-lg py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted">
+          <span data-design-text-token="label-md">إضافات</span>
+        </button>
+
+        <button id="low-stock-toggle" type="button" aria-pressed="false" class="shrink-0 inline-flex items-center gap-gutter-xs rounded-full bg-crisp-white border border-card-border text-crimson-text px-gutter-md py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-crimson-tint">
+          <span class="w-2 h-2 rounded-full bg-crimson" aria-hidden="true"></span>
+          <span data-design-text-token="label-md">نواقص فقط</span>
+        </button>
+      </section>
+
+      <!-- Vertical List of Product Cards -->
+      <section aria-label="قائمة الأصناف" id="inventory-list" class="flex flex-col gap-gutter-sm">
+
+        <!-- Product 1: Mobil 1 (Normal stock) -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="outlined" data-category="زيوت" data-stock="14" class="bg-crisp-white border border-card-border rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <span data-component-id="badge-category" data-component-type="badge" data-component-variant="status" class="inline-flex w-fit items-center rounded-full bg-light-surface-muted px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface-variant">
+              <span data-design-text-token="label-sm">زيوت</span>
+            </span>
+            <h2 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">موبيل 1 5W-30 - 4 لتر</h2>
+            <p class="font-body text-label-md text-light-on-surface-variant tabular-nums" data-design-text-token="label-md">سعر البيع: 1,450 ج.م</p>
+          </div>
+
+          <div class="flex flex-col items-end gap-gutter-sm shrink-0">
+            <span data-stock-badge data-component-id="badge-status-paid" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-emerald-tint px-gutter-md py-gutter-xs font-label text-label-sm text-emerald-text tabular-nums">
+              <span data-design-text-token="label-sm">14 قطعة</span>
+            </span>
+            <div class="inline-flex items-center gap-gutter-xs">
+              <button type="button" data-adjust="-1" aria-label="إنقاص الكمية" class="w-7 h-7 rounded-sm bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" data-adjust="1" aria-label="زيادة الكمية" class="w-7 h-7 rounded-sm bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Product 2: Toyota Oil Filter (Low stock) -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="outlined" data-category="فلاتر" data-stock="2" class="bg-crisp-white border border-card-border rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <span data-component-id="badge-category" data-component-type="badge" data-component-variant="status" class="inline-flex w-fit items-center rounded-full bg-light-surface-muted px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface-variant">
+              <span data-design-text-token="label-sm">فلاتر</span>
+            </span>
+            <h2 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">فلتر زيت تويوتا أصلي</h2>
+            <p class="font-body text-label-md text-light-on-surface-variant tabular-nums" data-design-text-token="label-md">سعر البيع: 280 ج.م</p>
+          </div>
+
+          <div class="flex flex-col items-end gap-gutter-sm shrink-0">
+            <span data-stock-badge data-component-id="badge-numeric" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center rounded-full bg-crimson-tint px-gutter-md py-gutter-xs font-label text-label-sm text-crimson-text tabular-nums">
+              <span data-design-text-token="label-sm">2 قطعة</span>
+            </span>
+            <div class="inline-flex items-center gap-gutter-xs">
+              <button type="button" data-adjust="-1" aria-label="إنقاص الكمية" class="w-7 h-7 rounded-sm bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" data-adjust="1" aria-label="زيادة الكمية" class="w-7 h-7 rounded-sm bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Product 3: Shell Helix (Low stock) -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="outlined" data-category="زيوت" data-stock="2" class="bg-crisp-white border border-card-border rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <span data-component-id="badge-category" data-component-type="badge" data-component-variant="status" class="inline-flex w-fit items-center rounded-full bg-light-surface-muted px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface-variant">
+              <span data-design-text-token="label-sm">زيوت</span>
+            </span>
+            <h2 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">زيت شل هيلكس 5W-30</h2>
+            <p class="font-body text-label-md text-light-on-surface-variant tabular-nums" data-design-text-token="label-md">سعر البيع: 1,250 ج.م</p>
+          </div>
+
+          <div class="flex flex-col items-end gap-gutter-sm shrink-0">
+            <span data-stock-badge data-component-id="badge-numeric" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center rounded-full bg-crimson-tint px-gutter-md py-gutter-xs font-label text-label-sm text-crimson-text tabular-nums">
+              <span data-design-text-token="label-sm">2 قطعة</span>
+            </span>
+            <div class="inline-flex items-center gap-gutter-xs">
+              <button type="button" data-adjust="-1" aria-label="إنقاص الكمية" class="w-7 h-7 rounded-sm bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" data-adjust="1" aria-label="زيادة الكمية" class="w-7 h-7 rounded-sm bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Product 4: Bosch Brake Pads (Low stock) -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="outlined" data-category="قطع غيار" data-stock="3" class="bg-crisp-white border border-card-border rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <span data-component-id="badge-category" data-component-type="badge" data-component-variant="status" class="inline-flex w-fit items-center rounded-full bg-light-surface-muted px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface-variant">
+              <span data-design-text-token="label-sm">قطع غيار</span>
+            </span>
+            <h2 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">تيل فرامل أمامي بوش</h2>
+            <p class="font-body text-label-md text-light-on-surface-variant tabular-nums" data-design-text-token="label-md">سعر البيع: 950 ج.م</p>
+          </div>
+
+          <div class="flex flex-col items-end gap-gutter-sm shrink-0">
+            <span data-stock-badge data-component-id="badge-numeric" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center rounded-full bg-crimson-tint px-gutter-md py-gutter-xs font-label text-label-sm text-crimson-text tabular-nums">
+              <span data-design-text-token="label-sm">3 قطعة</span>
+            </span>
+            <div class="inline-flex items-center gap-gutter-xs">
+              <button type="button" data-adjust="-1" aria-label="إنقاص الكمية" class="w-7 h-7 rounded-sm bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" data-adjust="1" aria-label="زيادة الكمية" class="w-7 h-7 rounded-sm bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Product 5: Liqui Moly Additive (Normal stock) -->
+        <!-- COMPONENT: card-action -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="outlined" data-category="إضافات" data-stock="9" class="bg-crisp-white border border-card-border rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs min-w-0">
+            <span data-component-id="badge-category" data-component-type="badge" data-component-variant="status" class="inline-flex w-fit items-center rounded-full bg-light-surface-muted px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface-variant">
+              <span data-design-text-token="label-sm">إضافات</span>
+            </span>
+            <h2 class="font-title text-title-sm text-light-on-surface" data-design-text-token="title-sm">منظف دورة الوقود ليكوي مولي</h2>
+            <p class="font-body text-label-md text-light-on-surface-variant tabular-nums" data-design-text-token="label-md">سعر البيع: 390 ج.م</p>
+          </div>
+
+          <div class="flex flex-col items-end gap-gutter-sm shrink-0">
+            <span data-stock-badge data-component-id="badge-status-paid" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center rounded-full bg-emerald-tint px-gutter-md py-gutter-xs font-label text-label-sm text-emerald-text tabular-nums">
+              <span data-design-text-token="label-sm">9 قطعة</span>
+            </span>
+            <div class="inline-flex items-center gap-gutter-xs">
+              <button type="button" data-adjust="-1" aria-label="إنقاص الكمية" class="w-7 h-7 rounded-sm bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" data-adjust="1" aria-label="زيادة الكمية" class="w-7 h-7 rounded-sm bg-light-surface-muted border border-card-border text-light-on-surface inline-flex items-center justify-center hover:bg-light-outline transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+      </section>
+
+    </main>
+
+    <!-- Floating Action Button (FAB) in Amber (#D97706) -->
+    <div class="fixed bottom-24 inset-x-0 z-30 max-w-[390px] mx-auto px-page-margin pointer-events-none flex justify-end">
+      <button type="button" class="pointer-events-auto inline-flex items-center gap-gutter-xs rounded-full bg-automotive-amber text-light-on-secondary px-gutter-xl py-gutter-md font-label text-label-lg border border-card-border transition-transform duration-state-change ease-state-change hover:opacity-95 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-deep-slate-navy">
+        <span data-design-text-token="label-lg">+ إضافة صنف</span>
+      </button>
+    </div>
+
+    <!-- Bottom Navigation Bar (4 tabs, RTL: الرئيسية, المخزون [active], الفواتير, الحسابات) -->
+    <nav aria-label="التنقل الرئيسي" class="fixed bottom-0 inset-x-0 z-20 max-w-[390px] mx-auto bg-crisp-white border-t border-card-border px-gutter-sm py-gutter-sm">
+      <div class="grid grid-cols-4 gap-gutter-xs">
+        <button type="button" data-nav-tab="home" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">الرئيسية</span>
+        </button>
+
+        <button type="button" data-nav-tab="inventory" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full bg-light-surface-muted inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px] text-light-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">inventory_2</span>
+          </span>
+          <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">المخزون</span>
+        </button>
+
+        <button type="button" data-nav-tab="invoices" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">الفواتير</span>
+        </button>
+
+        <button type="button" data-nav-tab="accounts" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-md text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="px-gutter-lg py-gutter-xs rounded-full inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance_wallet</span>
+          </span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">الحسابات</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const searchInput = document.getElementById('inventory-search');
+      const categoryBtns = document.querySelectorAll('[data-filter-category]');
+      const lowStockBtn = document.getElementById('low-stock-toggle');
+      const cards = document.querySelectorAll('#inventory-list article');
+
+      let activeCategory = 'الكل';
+      let lowStockOnly = false;
+
+      function applyFilters() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        cards.forEach((card) => {
+          const cat = card.getAttribute('data-category');
+          const stock = parseInt(card.getAttribute('data-stock') || '0', 10);
+          const title = (card.querySelector('h2')?.textContent || '').toLowerCase();
+
+          const matchesCat = activeCategory === 'الكل' || cat === activeCategory;
+          const matchesLow = !lowStockOnly || stock <= 3;
+          const matchesSearch = !query || title.includes(query);
+
+          card.hidden = !(matchesCat && matchesLow && matchesSearch);
+        });
+      }
+
+      categoryBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.getAttribute('data-filter-category');
+          categoryBtns.forEach((b) => {
+            const isSelected = b === btn;
+            b.setAttribute('aria-pressed', String(isSelected));
+            b.className = isSelected
+              ? 'shrink-0 inline-flex items-center rounded-full bg-light-primary text-light-on-primary px-gutter-lg py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change'
+              : 'shrink-0 inline-flex items-center rounded-full bg-crisp-white border border-card-border text-light-on-surface-variant px-gutter-lg py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-muted';
+          });
+          applyFilters();
+        });
+      });
+
+      lowStockBtn.addEventListener('click', () => {
+        lowStockOnly = !lowStockOnly;
+        lowStockBtn.setAttribute('aria-pressed', String(lowStockOnly));
+        lowStockBtn.className = lowStockOnly
+          ? 'shrink-0 inline-flex items-center gap-gutter-xs rounded-full bg-crimson-tint border border-crimson text-crimson-text px-gutter-md py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change'
+          : 'shrink-0 inline-flex items-center gap-gutter-xs rounded-full bg-crisp-white border border-card-border text-crimson-text px-gutter-md py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-crimson-tint';
+        applyFilters();
+      });
+
+      searchInput.addEventListener('input', applyFilters);
+
+      cards.forEach((card) => {
+        card.querySelectorAll('[data-adjust]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const delta = parseInt(btn.getAttribute('data-adjust') || '0', 10);
+            const current = parseInt(card.getAttribute('data-stock') || '0', 10);
+            const next = Math.max(0, current + delta);
+            card.setAttribute('data-stock', String(next));
+            const badge = card.querySelector('[data-stock-badge]');
+            const label = badge.querySelector('span');
+            label.textContent = `${next} قطعة`;
+            if (next <= 3) {
+              badge.className = 'inline-flex items-center rounded-full bg-crimson-tint px-gutter-md py-gutter-xs font-label text-label-sm text-crimson-text tabular-nums';
+            } else {
+              badge.className = 'inline-flex items-center rounded-full bg-emerald-tint px-gutter-md py-gutter-xs font-label text-label-sm text-emerald-text tabular-nums';
+            }
+            applyFilters();
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

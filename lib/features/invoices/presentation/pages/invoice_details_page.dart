@@ -12,6 +12,7 @@ import '../controllers/invoice_details/invoice_details_cubit.dart';
 import '../controllers/invoice_details/invoice_details_state.dart';
 import '../utils/invoice_formatters.dart';
 import '../widgets/invoice_status_badge.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/share_invoice_pdf_button.dart';
 import '../widgets/invoices_empty_state.dart';
 
 /// Invoice Details screen with atomic Void/Cancel action.
@@ -414,8 +415,10 @@ class InvoiceDetailsPage extends StatelessWidget {
                       ),
                     ],
 
+                    const SizedBox(height: AppSpacing.section),
+                    ShareInvoicePdfButton(details: details),
                     if (!invoice.isVoided) ...[
-                      const SizedBox(height: AppSpacing.section),
+                      const SizedBox(height: AppSpacing.gutterMd),
                       OutlinedButton.icon(
                         onPressed: state.isVoiding
                             ? null

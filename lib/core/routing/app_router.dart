@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kaizen_auto/features/dashboard/presentation/controllers/dashboard_cubit.dart';
+import 'package:kaizen_auto/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:kaizen_auto/features/settings/presentation/controllers/settings_cubit.dart';
+import 'package:kaizen_auto/features/settings/presentation/pages/settings_page.dart';
 
 import '../../features/inventory/presentation/controllers/categories/categories_cubit.dart';
 import '../../features/inventory/presentation/controllers/inventory/inventory_cubit.dart';
@@ -43,12 +47,9 @@ final GoRouter appRouter = GoRouter(
             GoRoute(
               path: AppRoutes.homePath,
               name: AppRoutes.homeName,
-              builder: (context, state) => const PlaceholderScreen(
-                title: 'الرئيسية',
-                subtitle: 'ملخص الأداء، تنبيهات النواقص، وآخر الفواتير',
-                icon: Icons.home_outlined,
-                showSettingsAction: true,
-                isBrandHeader: true,
+              builder: (context, state) => BlocProvider(
+                create: (_) => sl<DashboardCubit>()..startWatching(),
+                child: const DashboardPage(),
               ),
             ),
           ],
@@ -153,10 +154,9 @@ final GoRouter appRouter = GoRouter(
       parentNavigatorKey: _rootNavigatorKey,
       path: AppRoutes.settingsPath,
       name: AppRoutes.settingsName,
-      builder: (context, state) => const PlaceholderScreen(
-        title: 'الإعدادات',
-        subtitle: 'إعدادات المتجر، النسخ الاحتياطي، والتصنيفات',
-        icon: Icons.settings_outlined,
+      builder: (context, state) => BlocProvider(
+        create: (_) => sl<SettingsCubit>()..loadSettings(),
+        child: const SettingsPage(),
       ),
     ),
   ],

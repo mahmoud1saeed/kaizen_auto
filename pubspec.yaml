@@ -29,6 +29,11 @@ dependencies:
   # Formatting & localization
   intl: ^0.20.2
 
+  # Offline PDF export & sharing
+  pdf: ^3.14.0
+  printing: ^6.0.0
+  share_plus: ^13.3.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -38,15 +43,13 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # Add offline Cairo TTF files under assets/fonts/ and uncomment:
-  # fonts:
-  #   - family: Cairo
-  #     fonts:
-  #       - asset: assets/fonts/Cairo-Medium.ttf
-  #         weight: 500
-  #       - asset: assets/fonts/Cairo-SemiBold.ttf
-  #         weight: 600
-  #       - asset: assets/fonts/Cairo-Bold.ttf
-  #         weight: 700
-  #       - asset: assets/fonts/Cairo-ExtraBold.ttf
-  #         weight: 800
+  assets:
+    - assets/fonts/Cairo-Regular.ttf
+    - assets/fonts/Cairo-Bold.ttf
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700

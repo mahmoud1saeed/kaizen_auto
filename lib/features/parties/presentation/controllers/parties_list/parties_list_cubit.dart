@@ -39,13 +39,11 @@ class PartiesListCubit extends Cubit<PartiesListState> {
 
   void setActiveType(LedgerPartyType type) {
     if (state.activeType == type) return;
-    emit(state.copyWith(activeType: type, clearErrorMessage: true));
     _subscribe(type: type, filter: state.dateFilter);
   }
 
   void setDateFilter(DateRangeFilter filter) {
     if (state.dateFilter == filter) return;
-    emit(state.copyWith(dateFilter: filter, clearErrorMessage: true));
     _subscribe(type: state.activeType, filter: filter);
   }
 
@@ -96,6 +94,8 @@ class PartiesListCubit extends Cubit<PartiesListState> {
     emit(
       state.copyWith(
         status: PartiesListStatus.loading,
+        activeType: type,
+        dateFilter: filter,
         clearErrorMessage: true,
       ),
     );

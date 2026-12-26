@@ -90,16 +90,14 @@ class InventoryBody extends StatelessWidget {
                         ? InventoryEmptyState(
                             icon: Icons.search_off_outlined,
                             title: 'لا توجد أصناف مطابقة',
-                            subtitle:
-                                'جرّب تغيير كلمة البحث أو إزالة الفلاتر الحالية',
+                            subtitle: 'جرّب تغيير كلمة البحث أو إزالة الفلاتر الحالية',
                             actionLabel: 'مسح الفلاتر',
                             onAction: onClearFilters,
                           )
                         : InventoryEmptyState(
                             icon: Icons.inventory_2_outlined,
                             title: 'المخزون فارغ حالياً',
-                            subtitle:
-                                'ابدأ بإضافة الزيوت والفلاتر وقطع الغيار من زر + إضافة صنف',
+                            subtitle: 'ابدأ بإضافة الزيوت والفلاتر وقطع الغيار من زر + إضافة صنف',
                             actionLabel: '+ إضافة صنف',
                             onAction: () => onAddProduct(state),
                           )

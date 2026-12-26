@@ -41,7 +41,10 @@ class RecordPaymentHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('تسجيل دفعة سداد', style: theme.textTheme.headlineMedium),
+                  Text(
+                    'تسجيل دفعة سداد',
+                    style: theme.textTheme.headlineMedium,
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     partyName,

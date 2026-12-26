@@ -147,11 +147,32 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </button>
       </div>
 
+      <!-- Date Range Filter Bar -->
+      <div role="group" aria-label="تصفية حسب الفترة الزمنية" class="flex items-center gap-gutter-sm overflow-x-auto pb-1 -mx-page-margin px-page-margin">
+        <button type="button" data-date-filter="all" data-period-label="جميع الفترات" aria-pressed="false" class="shrink-0 rounded-full bg-crisp-white border border-card-border text-light-on-surface-variant px-gutter-md py-gutter-xs font-label text-label-md hover:border-light-outline-strong transition-colors duration-state-change ease-state-change whitespace-nowrap">
+          <span data-design-text-token="label-md">الكل</span>
+        </button>
+
+        <button type="button" data-date-filter="week" data-period-label="آخر 7 أيام" aria-pressed="false" class="shrink-0 rounded-full bg-crisp-white border border-card-border text-light-on-surface-variant px-gutter-md py-gutter-xs font-label text-label-md hover:border-light-outline-strong transition-colors duration-state-change ease-state-change whitespace-nowrap">
+          <span data-design-text-token="label-md">هذا الأسبوع</span>
+        </button>
+
+        <button type="button" data-date-filter="month" data-period-label="1 ديسمبر - 31 ديسمبر" aria-pressed="true" class="shrink-0 rounded-full bg-automotive-amber border border-automotive-amber text-crisp-white px-gutter-md py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change whitespace-nowrap">
+          <span data-design-text-token="label-md">هذا الشهر</span>
+        </button>
+
+        <button type="button" data-date-filter="custom" data-period-label="فترة مخصصة" aria-pressed="false" class="shrink-0 rounded-full bg-crisp-white border border-card-border text-light-on-surface-variant px-gutter-md py-gutter-xs font-label text-label-md hover:border-light-outline-strong transition-colors duration-state-change ease-state-change inline-flex items-center gap-gutter-xs whitespace-nowrap">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_today</span>
+          <span data-design-text-token="label-md">فترة مخصصة</span>
+        </button>
+      </div>
+
       <!-- Summary Banner Card -->
       <!-- COMPONENT: card-elevated -->
       <section aria-label="ملخص المستحقات" data-component-id="card-elevated" data-component-type="card" data-component-variant="filled" class="bg-light-primary text-light-on-primary rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-md">
         <div class="flex flex-col gap-gutter-xs">
           <h2 id="summary-title" class="font-label text-label-md text-light-on-primary opacity-90" data-design-text-token="label-md">إجمالي المستحق على العملاء</h2>
+          <p id="summary-period" class="font-label text-label-sm text-light-on-primary opacity-70" data-design-text-token="label-sm">1 ديسمبر - 31 ديسمبر</p>
           <p id="summary-amount" class="font-headline text-display-lg-mobile text-light-on-primary tabular-nums" data-design-text-token="display-lg-mobile">12,450 ج.م</p>
         </div>
         <div class="w-11 h-11 rounded-full bg-crisp-white/10 flex items-center justify-center shrink-0">
@@ -301,9 +322,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script>
     (function () {
       const tabs = document.querySelectorAll('[data-ledger-tab]');
+      const dateChips = document.querySelectorAll('[data-date-filter]');
       const customersPanel = document.getElementById('customers-panel');
       const suppliersPanel = document.getElementById('suppliers-panel');
       const summaryTitle = document.getElementById('summary-title');
+      const summaryPeriod = document.getElementById('summary-period');
       const summaryAmount = document.getElementById('summary-amount');
       const searchInput = document.getElementById('party-search');
 
@@ -323,6 +346,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             ? 'إجمالي المستحق على العملاء'
             : 'إجمالي المستحق للموردين';
           summaryAmount.textContent = isCustomers ? '12,450 ج.م' : '1,500 ج.م';
+        });
+      });
+
+      dateChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          dateChips.forEach((c) => {
+            const active = c === chip;
+            c.setAttribute('aria-pressed', String(active));
+            const isCustom = c.getAttribute('data-date-filter') === 'custom';
+            const layoutCls = isCustom ? 'inline-flex items-center gap-gutter-xs ' : '';
+            c.className = active
+              ? `shrink-0 rounded-full bg-automotive-amber border border-automotive-amber text-crisp-white px-gutter-md py-gutter-xs font-label text-label-md transition-colors duration-state-change ease-state-change ${layoutCls}whitespace-nowrap`
+              : `shrink-0 rounded-full bg-crisp-white border border-card-border text-light-on-surface-variant px-gutter-md py-gutter-xs font-label text-label-md hover:border-light-outline-strong transition-colors duration-state-change ease-state-change ${layoutCls}whitespace-nowrap`;
+          });
+          const label = chip.getAttribute('data-period-label');
+          if (label && summaryPeriod) {
+            summaryPeriod.textContent = label;
+          }
         });
       });
 

@@ -49,4 +49,5 @@ app.*.map.json
 
 
 .env
+.fvm/flutter_sdk
 notes/

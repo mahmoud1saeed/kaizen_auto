@@ -40,10 +40,7 @@ class PinKeypad extends StatelessWidget {
                   enabled: enabled,
                   onPressed: () => onDigitPressed('0'),
                 ),
-                _BackspaceKey(
-                  enabled: enabled,
-                  onPressed: onBackspacePressed,
-                ),
+                _BackspaceKey(enabled: enabled, onPressed: onBackspacePressed),
               ],
             ),
           ],

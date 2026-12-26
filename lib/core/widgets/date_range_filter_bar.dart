@@ -140,10 +140,7 @@ class DateRangeFilterBar extends StatelessWidget {
     final now = DateTime.now();
     final initialRange = value.startDate != null && value.endDate != null
         ? DateTimeRange(start: value.startDate!, end: value.endDate!)
-        : DateTimeRange(
-            start: now.subtract(const Duration(days: 6)),
-            end: now,
-          );
+        : DateTimeRange(start: now.subtract(const Duration(days: 6)), end: now);
 
     final picked = await showDateRangePicker(
       context: context,
@@ -233,9 +230,7 @@ class _FilterChipButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = selected
-        ? AppColors.automotiveAmber
-        : AppColors.crispWhite;
+    final bgColor = selected ? AppColors.automotiveAmber : AppColors.crispWhite;
     final borderColor = selected
         ? AppColors.automotiveAmber
         : AppColors.cardBorder;

@@ -58,9 +58,7 @@ class PartiesRepositoryImpl implements PartiesRepository {
       });
 
   @override
-  Future<List<PartyInvoiceSummary>> getOpenInvoicesForParty(
-    int partyId,
-  ) async {
+  Future<List<PartyInvoiceSummary>> getOpenInvoicesForParty(int partyId) async {
     final rows = await _localDataSource.getOpenInvoicesForParty(partyId);
     return rows.map(_mapInvoice).toList(growable: false);
   }

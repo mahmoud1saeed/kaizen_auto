@@ -142,9 +142,8 @@ class _SettleButton extends StatelessWidget {
           ),
           child: Text(
             'سداد دفعة',
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(color: fgColor),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: fgColor),
           ),
         ),
       ),

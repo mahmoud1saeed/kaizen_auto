@@ -24,7 +24,9 @@ class _ShareInvoicePdfButtonState extends State<ShareInvoicePdfButton> {
     setState(() => _isExporting = true);
 
     final box = context.findRenderObject() as RenderBox?;
-    final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
 
     try {
       final shopSettings = sl<GetShopSettingsUseCase>()();

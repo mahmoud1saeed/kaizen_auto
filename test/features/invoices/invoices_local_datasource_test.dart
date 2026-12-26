@@ -43,7 +43,13 @@ void main() {
     final purchaseRow = await dataSource.createInvoiceAtomically(
       type: InvoiceType.purchase,
       partyId: null,
-      items: [CreateInvoiceLineInput(productId: productId, quantity: 5, unitPrice: 100)],
+      items: [
+        CreateInvoiceLineInput(
+          productId: productId,
+          quantity: 5,
+          unitPrice: 100,
+        ),
+      ],
       discount: 0,
       paymentStatus: PaymentStatus.paid,
       paidAmount: 500,
@@ -55,7 +61,13 @@ void main() {
     final saleRow = await dataSource.createInvoiceAtomically(
       type: InvoiceType.sale,
       partyId: null,
-      items: [CreateInvoiceLineInput(productId: productId, quantity: 4, unitPrice: 150)],
+      items: [
+        CreateInvoiceLineInput(
+          productId: productId,
+          quantity: 4,
+          unitPrice: 150,
+        ),
+      ],
       discount: 0,
       paymentStatus: PaymentStatus.paid,
       paidAmount: 600,
@@ -67,96 +79,142 @@ void main() {
     final movements = await db.select(db.stockMovements).get();
     expect(movements.length, 2);
 
-    final purchaseMov = movements.firstWhere((m) => m.referenceId == purchaseRow.invoice.id);
+    final purchaseMov = movements.firstWhere(
+      (m) => m.referenceId == purchaseRow.invoice.id,
+    );
     expect(purchaseMov.type, StockMovementType.purchase);
     expect(purchaseMov.quantityDelta, 5);
 
-    final saleMov = movements.firstWhere((m) => m.referenceId == saleRow.invoice.id);
+    final saleMov = movements.firstWhere(
+      (m) => m.referenceId == saleRow.invoice.id,
+    );
     expect(saleMov.type, StockMovementType.sale);
     expect(saleMov.quantityDelta, -4);
   });
 
-  test('rejects sale when requested quantity exceeds stock (including duplicates)', () async {
-    final productId = await seedProduct(name: 'فلتر زيت أصلي', quantity: 3);
+  test(
+    'rejects sale when requested quantity exceeds stock (including duplicates)',
+    () async {
+      final productId = await seedProduct(name: 'فلتر زيت أصلي', quantity: 3);
 
-    await expectLater(
-      () => dataSource.createInvoiceAtomically(
-        type: InvoiceType.sale,
-        partyId: null,
-        items: [CreateInvoiceLineInput(productId: productId, quantity: 4, unitPrice: 80)],
-        discount: 0,
-        paymentStatus: PaymentStatus.paid,
-        paidAmount: 320,
-      ),
-      throwsA(isA<InvoicesDataException>()),
-    );
+      await expectLater(
+        () => dataSource.createInvoiceAtomically(
+          type: InvoiceType.sale,
+          partyId: null,
+          items: [
+            CreateInvoiceLineInput(
+              productId: productId,
+              quantity: 4,
+              unitPrice: 80,
+            ),
+          ],
+          discount: 0,
+          paymentStatus: PaymentStatus.paid,
+          paidAmount: 320,
+        ),
+        throwsA(isA<InvoicesDataException>()),
+      );
 
-    await expectLater(
-      () => dataSource.createInvoiceAtomically(
+      await expectLater(
+        () => dataSource.createInvoiceAtomically(
+          type: InvoiceType.sale,
+          partyId: null,
+          items: [
+            CreateInvoiceLineInput(
+              productId: productId,
+              quantity: 2,
+              unitPrice: 80,
+            ),
+            CreateInvoiceLineInput(
+              productId: productId,
+              quantity: 2,
+              unitPrice: 80,
+            ),
+          ],
+          discount: 0,
+          paymentStatus: PaymentStatus.paid,
+          paidAmount: 320,
+        ),
+        throwsA(isA<InvoicesDataException>()),
+      );
+
+      final product = await db.productsDao.getById(productId);
+      expect(product!.quantity, 3);
+      expect(await db.select(db.invoices).get(), isEmpty);
+      expect(await db.select(db.stockMovements).get(), isEmpty);
+    },
+  );
+
+  test(
+    'voiding sale and purchase invoices reverses stock and logs void movement',
+    () async {
+      final productId = await seedProduct(
+        name: 'تيل فرامل أمامي',
+        quantity: 10,
+      );
+
+      final saleRow = await dataSource.createInvoiceAtomically(
         type: InvoiceType.sale,
         partyId: null,
         items: [
-          CreateInvoiceLineInput(productId: productId, quantity: 2, unitPrice: 80),
-          CreateInvoiceLineInput(productId: productId, quantity: 2, unitPrice: 80),
+          CreateInvoiceLineInput(
+            productId: productId,
+            quantity: 3,
+            unitPrice: 200,
+          ),
         ],
         discount: 0,
         paymentStatus: PaymentStatus.paid,
-        paidAmount: 320,
-      ),
-      throwsA(isA<InvoicesDataException>()),
-    );
+        paidAmount: 600,
+      );
+      expect((await db.productsDao.getById(productId))!.quantity, 7);
 
-    final product = await db.productsDao.getById(productId);
-    expect(product!.quantity, 3);
-    expect(await db.select(db.invoices).get(), isEmpty);
-    expect(await db.select(db.stockMovements).get(), isEmpty);
-  });
+      await dataSource.voidInvoiceAtomically(saleRow.invoice.id);
+      expect((await db.productsDao.getById(productId))!.quantity, 10);
+      expect(
+        (await db.invoicesDao.getById(saleRow.invoice.id))!.isVoided,
+        isTrue,
+      );
 
-  test('voiding sale and purchase invoices reverses stock and logs void movement', () async {
-    final productId = await seedProduct(name: 'تيل فرامل أمامي', quantity: 10);
+      await expectLater(
+        () => dataSource.voidInvoiceAtomically(saleRow.invoice.id),
+        throwsA(isA<InvoicesDataException>()),
+      );
 
-    final saleRow = await dataSource.createInvoiceAtomically(
-      type: InvoiceType.sale,
-      partyId: null,
-      items: [CreateInvoiceLineInput(productId: productId, quantity: 3, unitPrice: 200)],
-      discount: 0,
-      paymentStatus: PaymentStatus.paid,
-      paidAmount: 600,
-    );
-    expect((await db.productsDao.getById(productId))!.quantity, 7);
+      final purchaseRow = await dataSource.createInvoiceAtomically(
+        type: InvoiceType.purchase,
+        partyId: null,
+        items: [
+          CreateInvoiceLineInput(
+            productId: productId,
+            quantity: 4,
+            unitPrice: 120,
+          ),
+        ],
+        discount: 0,
+        paymentStatus: PaymentStatus.paid,
+        paidAmount: 480,
+      );
+      expect((await db.productsDao.getById(productId))!.quantity, 14);
 
-    await dataSource.voidInvoiceAtomically(saleRow.invoice.id);
-    expect((await db.productsDao.getById(productId))!.quantity, 10);
-    expect((await db.invoicesDao.getById(saleRow.invoice.id))!.isVoided, isTrue);
+      await dataSource.voidInvoiceAtomically(purchaseRow.invoice.id);
+      expect((await db.productsDao.getById(productId))!.quantity, 10);
 
-    await expectLater(
-      () => dataSource.voidInvoiceAtomically(saleRow.invoice.id),
-      throwsA(isA<InvoicesDataException>()),
-    );
+      final voidMovements = (await db.select(db.stockMovements).get())
+          .where((m) => m.type == StockMovementType.voidMovement)
+          .toList();
+      expect(voidMovements.length, 2);
+      expect(voidMovements.every((m) => m.type.dbValue == 'void'), isTrue);
 
-    final purchaseRow = await dataSource.createInvoiceAtomically(
-      type: InvoiceType.purchase,
-      partyId: null,
-      items: [CreateInvoiceLineInput(productId: productId, quantity: 4, unitPrice: 120)],
-      discount: 0,
-      paymentStatus: PaymentStatus.paid,
-      paidAmount: 480,
-    );
-    expect((await db.productsDao.getById(productId))!.quantity, 14);
+      final saleVoid = voidMovements.firstWhere(
+        (m) => m.referenceId == saleRow.invoice.id,
+      );
+      expect(saleVoid.quantityDelta, 3);
 
-    await dataSource.voidInvoiceAtomically(purchaseRow.invoice.id);
-    expect((await db.productsDao.getById(productId))!.quantity, 10);
-
-    final voidMovements = (await db.select(db.stockMovements).get())
-        .where((m) => m.type == StockMovementType.voidMovement)
-        .toList();
-    expect(voidMovements.length, 2);
-    expect(voidMovements.every((m) => m.type.dbValue == 'void'), isTrue);
-
-    final saleVoid = voidMovements.firstWhere((m) => m.referenceId == saleRow.invoice.id);
-    expect(saleVoid.quantityDelta, 3);
-
-    final purchaseVoid = voidMovements.firstWhere((m) => m.referenceId == purchaseRow.invoice.id);
-    expect(purchaseVoid.quantityDelta, -4);
-  });
+      final purchaseVoid = voidMovements.firstWhere(
+        (m) => m.referenceId == purchaseRow.invoice.id,
+      );
+      expect(purchaseVoid.quantityDelta, -4);
+    },
+  );
 }

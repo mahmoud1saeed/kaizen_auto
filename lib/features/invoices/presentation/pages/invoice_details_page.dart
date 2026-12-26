@@ -1,53 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../domain/entities/invoice_entity.dart';
-import '../../domain/entities/invoice_enums.dart';
-import '../../domain/entities/invoice_failure.dart';
-import '../controllers/invoice_details/invoice_details_cubit.dart';
-import '../controllers/invoice_details/invoice_details_state.dart';
-import '../utils/invoice_formatters.dart';
-import '../widgets/invoice_status_badge.dart';
+import 'package:kaizen_auto/core/theme/app_colors.dart';
+import 'package:kaizen_auto/core/theme/app_tokens.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_entity.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_failure.dart';
+import 'package:kaizen_auto/features/invoices/presentation/controllers/invoice_details/invoice_details_cubit.dart';
+import 'package:kaizen_auto/features/invoices/presentation/controllers/invoice_details/invoice_details_state.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/invoice_details_header_card.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/invoice_details_items_card.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/invoice_details_payments_card.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/invoice_details_totals_card.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/invoices_empty_state.dart';
 import 'package:kaizen_auto/features/invoices/presentation/widgets/share_invoice_pdf_button.dart';
-import '../widgets/invoices_empty_state.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/void_invoice_dialog.dart';
 
 /// Invoice Details screen with atomic Void/Cancel action.
 class InvoiceDetailsPage extends StatelessWidget {
   const InvoiceDetailsPage({super.key});
 
   Future<void> _confirmVoid(BuildContext context, InvoiceEntity invoice) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('إلغاء الفاتورة'),
-        content: Text(
-          invoice.type == InvoiceDirection.sale
-              ? 'هل أنت متأكد من إلغاء فاتورة البيع ${invoice.invoiceNumber}؟ '
-                    'سيتم وسم الفاتورة كملغاة وإرجاع الكميات المباعة للمخزون وتسجيل حركة إلغاء.'
-              : 'هل أنت متأكد من إلغاء فاتورة الشراء ${invoice.invoiceNumber}؟ '
-                    'سيتم وسم الفاتورة كملغاة وخصم الكميات المشتراة من المخزون وتسجيل حركة إلغاء.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('تراجع'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.crimson,
-              foregroundColor: AppColors.crispWhite,
-            ),
-            child: const Text('تأكيد الإلغاء'),
-          ),
-        ],
-      ),
-    );
-
+    final confirmed = await VoidInvoiceDialog.show(context, invoice);
     if (confirmed != true || !context.mounted) return;
     final result = await context.read<InvoiceDetailsCubit>().voidInvoice();
     if (!context.mounted) return;
@@ -133,288 +106,15 @@ class InvoiceDetailsPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (invoice.isVoided) ...[
-                      Container(
-                        padding: const EdgeInsetsDirectional.all(
-                          AppSpacing.gutterMd,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.crimsonTint,
-                          borderRadius: AppRadii.cardLg,
-                          border: Border.all(
-                            color: AppColors.crimson.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.cancel_outlined,
-                              color: AppColors.crimsonText,
-                              size: 20,
-                            ),
-                            const SizedBox(width: AppSpacing.gutterSm),
-                            Expanded(
-                              child: Text(
-                                'هذه الفاتورة ملغاة وتم عكس تأثيرها على المخزون',
-                                style: textTheme.labelMedium?.copyWith(
-                                  color: AppColors.crimsonText,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.gutterMd),
-                    ],
-
-                    // Header info card
-                    Container(
-                      padding: const EdgeInsetsDirectional.all(
-                        AppSpacing.gutterLg,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.crispWhite,
-                        borderRadius: AppRadii.cardLg,
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Directionality(
-                                textDirection: TextDirection.ltr,
-                                child: Text(
-                                  invoice.invoiceNumber,
-                                  style: textTheme.headlineMedium?.copyWith(
-                                    fontFamily: AppTypography.monoFontFamily,
-                                    fontFeatures: AppTypography.tabularFeatures,
-                                  ),
-                                ),
-                              ),
-                              Wrap(
-                                spacing: AppSpacing.gutterXs,
-                                children: [
-                                  InvoiceTypeBadge(type: invoice.type),
-                                  InvoicePaymentStatusBadge(
-                                    status: invoice.paymentStatus,
-                                    isVoided: invoice.isVoided,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.gutterMd),
-                          const Divider(height: 1, color: AppColors.cardBorder),
-                          const SizedBox(height: AppSpacing.gutterMd),
-                          _DetailRow(
-                            label: invoice.type == InvoiceDirection.sale
-                                ? 'العميل'
-                                : 'المورد',
-                            value: invoice.displayPartyName,
-                          ),
-                          const SizedBox(height: AppSpacing.gutterSm),
-                          _DetailRow(
-                            label: 'التاريخ والوقت',
-                            value: InvoiceFormatters.formatDateTime(
-                              invoice.createdAt,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    InvoiceDetailsHeaderCard(invoice: invoice),
                     const SizedBox(height: AppSpacing.gutterLg),
-
-                    // Line items section
-                    Text('الأصناف', style: textTheme.titleMedium),
-                    const SizedBox(height: AppSpacing.gutterSm),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.crispWhite,
-                        borderRadius: AppRadii.cardLg,
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < details.items.length; i++) ...[
-                            if (i > 0)
-                              const Divider(
-                                height: 1,
-                                color: AppColors.cardBorder,
-                              ),
-                            Padding(
-                              padding: const EdgeInsetsDirectional.all(
-                                AppSpacing.gutterLg,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          details.items[i].productNameSnapshot,
-                                          style: textTheme.titleSmall,
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '${InvoiceFormatters.formatQuantity(details.items[i].quantity)} × ${InvoiceFormatters.formatCurrency(details.items[i].unitPrice)}',
-                                          style: textTheme.labelSmall?.copyWith(
-                                            fontFeatures:
-                                                AppTypography.tabularFeatures,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Text(
-                                    InvoiceFormatters.formatCurrency(
-                                      details.items[i].lineTotal,
-                                    ),
-                                    style: textTheme.titleSmall?.copyWith(
-                                      fontFeatures:
-                                          AppTypography.tabularFeatures,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                    InvoiceDetailsItemsCard(items: details.items),
                     const SizedBox(height: AppSpacing.gutterLg),
-
-                    // Totals breakdown card
-                    Container(
-                      padding: const EdgeInsetsDirectional.all(
-                        AppSpacing.gutterLg,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.crispWhite,
-                        borderRadius: AppRadii.cardLg,
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Column(
-                        children: [
-                          _DetailRow(
-                            label: 'المجموع الفرعي',
-                            value: InvoiceFormatters.formatCurrency(
-                              invoice.subtotal,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.gutterSm),
-                          _DetailRow(
-                            label: 'الخصم',
-                            value: InvoiceFormatters.formatCurrency(
-                              invoice.discount,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.gutterMd),
-                          const Divider(height: 1, color: AppColors.cardBorder),
-                          const SizedBox(height: AppSpacing.gutterMd),
-                          _DetailRow(
-                            label: 'الإجمالي النهائي',
-                            value: InvoiceFormatters.formatCurrency(
-                              invoice.total,
-                            ),
-                            emphasize: true,
-                          ),
-                          const SizedBox(height: AppSpacing.gutterSm),
-                          _DetailRow(
-                            label: 'المدفوع',
-                            value: InvoiceFormatters.formatCurrency(
-                              invoice.paidAmount,
-                            ),
-                            valueColor: AppColors.emeraldText,
-                          ),
-                          const SizedBox(height: AppSpacing.gutterSm),
-                          _DetailRow(
-                            label: 'المتبقي',
-                            value: InvoiceFormatters.formatCurrency(
-                              invoice.remainingAmount,
-                            ),
-                            valueColor: invoice.remainingAmount > 0
-                                ? AppColors.crimsonText
-                                : AppColors.onSurfaceVariant,
-                          ),
-                        ],
-                      ),
-                    ),
-
+                    InvoiceDetailsTotalsCard(invoice: invoice),
                     if (details.payments.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.gutterLg),
-                      Text('الدفعات المسجلة', style: textTheme.titleMedium),
-                      const SizedBox(height: AppSpacing.gutterSm),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.crispWhite,
-                          borderRadius: AppRadii.cardLg,
-                          border: Border.all(color: AppColors.cardBorder),
-                        ),
-                        child: Column(
-                          children: [
-                            for (
-                              var i = 0;
-                              i < details.payments.length;
-                              i++
-                            ) ...[
-                              if (i > 0)
-                                const Divider(
-                                  height: 1,
-                                  color: AppColors.cardBorder,
-                                ),
-                              Padding(
-                                padding: const EdgeInsetsDirectional.all(
-                                  AppSpacing.gutterLg,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            details.payments[i].note ??
-                                                'دفعة مسجلة',
-                                            style: textTheme.titleSmall,
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            InvoiceFormatters.formatDateTime(
-                                              details.payments[i].paidAt,
-                                            ),
-                                            style: textTheme.labelSmall
-                                                ?.copyWith(
-                                                  fontFeatures: AppTypography
-                                                      .tabularFeatures,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Text(
-                                      InvoiceFormatters.formatCurrency(
-                                        details.payments[i].amount,
-                                      ),
-                                      style: textTheme.titleSmall?.copyWith(
-                                        color: AppColors.emeraldText,
-                                        fontFeatures:
-                                            AppTypography.tabularFeatures,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+                      InvoiceDetailsPaymentsCard(payments: details.payments),
                     ],
-
                     const SizedBox(height: AppSpacing.section),
                     ShareInvoicePdfButton(details: details),
                     if (!invoice.isVoided) ...[
@@ -453,51 +153,6 @@ class InvoiceDetailsPage extends StatelessWidget {
           }
         },
       ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({
-    required this.label,
-    required this.value,
-    this.emphasize = false,
-    this.valueColor,
-  });
-
-  final String label;
-  final String value;
-  final bool emphasize;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: emphasize
-              ? textTheme.titleMedium
-              : textTheme.bodyMedium?.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-        ),
-        const SizedBox(width: AppSpacing.gutterMd),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: (emphasize ? textTheme.headlineMedium : textTheme.titleSmall)
-                ?.copyWith(
-                  color: valueColor,
-                  fontFeatures: AppTypography.tabularFeatures,
-                ),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -1,47 +1,15 @@
-import 'dart:async';
-
 import 'package:drift/drift.dart';
+import 'package:kaizen_auto/core/database/app_database.dart';
+import 'package:kaizen_auto/features/parties/data/datasources/parties_local_datasource_models.dart';
+import 'package:kaizen_auto/features/parties/data/datasources/watch_parties_ledger.dart';
+import 'package:kaizen_auto/features/parties/data/datasources/watch_party_details.dart';
 
-import '../../../../core/database/app_database.dart';
-
-/// Local read model pairing a [Party] with its computed balance for a period.
-class PartyLedgerRow {
-  const PartyLedgerRow({
-    required this.party,
-    required this.remainingBalance,
-    required this.activeInvoicesCount,
-  });
-
-  final Party party;
-  final double remainingBalance;
-  final int activeInvoicesCount;
-}
-
-/// Payment row paired with its optional linked invoice number.
-class PaymentWithInvoiceNumberRow {
-  const PaymentWithInvoiceNumberRow({
-    required this.payment,
-    required this.invoiceNumber,
-  });
-
-  final Payment payment;
-  final String? invoiceNumber;
-}
-
-/// Full local read model for the Party Details screen.
-class PartyDetailsRow {
-  const PartyDetailsRow({
-    required this.party,
-    required this.invoices,
-    required this.openInvoices,
-    required this.payments,
-  });
-
-  final Party party;
-  final List<Invoice> invoices;
-  final List<Invoice> openInvoices;
-  final List<PaymentWithInvoiceNumberRow> payments;
-}
+export 'package:kaizen_auto/features/parties/data/datasources/parties_local_datasource_models.dart'
+    show
+        PartiesDataException,
+        PartyDetailsRow,
+        PartyLedgerRow,
+        PaymentWithInvoiceNumberRow;
 
 /// Local Drift data source coordinating `PartiesDao`, `InvoicesDao`,
 /// and `PaymentsDao` including atomic settlement transactions.
@@ -64,77 +32,13 @@ class PartiesLocalDataSource {
     required PartyType type,
     DateTime? startDate,
     DateTime? endDate,
-  }) {
-    final controller = StreamController<List<PartyLedgerRow>>();
-    StreamSubscription<List<Party>>? partiesSub;
-    StreamSubscription<List<Invoice>>? invoicesSub;
-
-    List<Party>? latestParties;
-    List<Invoice>? latestInvoices;
-
-    void emitIfReady() {
-      if (controller.isClosed ||
-          latestParties == null ||
-          latestInvoices == null) {
-        return;
-      }
-
-      final balanceByParty = <int, double>{};
-      final countByParty = <int, int>{};
-
-      for (final invoice in latestInvoices!) {
-        final partyId = invoice.partyId;
-        if (partyId == null || invoice.isVoided) continue;
-        countByParty[partyId] = (countByParty[partyId] ?? 0) + 1;
-        balanceByParty[partyId] = _roundMoney(
-          (balanceByParty[partyId] ?? 0) + invoice.remainingAmount,
-        );
-      }
-
-      final rows = latestParties!
-          .map(
-            (party) => PartyLedgerRow(
-              party: party,
-              remainingBalance: balanceByParty[party.id] ?? 0,
-              activeInvoicesCount: countByParty[party.id] ?? 0,
-            ),
-          )
-          .toList(growable: false);
-
-      controller.add(rows);
-    }
-
-    partiesSub = _partiesDao
-        .watchByType(type)
-        .listen(
-          (parties) {
-            latestParties = parties;
-            emitIfReady();
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            if (!controller.isClosed) controller.addError(error, stackTrace);
-          },
-        );
-
-    invoicesSub = _invoicesDao
-        .watchAll(startDate: startDate, endDate: endDate)
-        .listen(
-          (invoices) {
-            latestInvoices = invoices;
-            emitIfReady();
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            if (!controller.isClosed) controller.addError(error, stackTrace);
-          },
-        );
-
-    controller.onCancel = () async {
-      await partiesSub?.cancel();
-      await invoicesSub?.cancel();
-    };
-
-    return controller.stream;
-  }
+  }) => watchPartiesLedgerStream(
+    partiesDao: _partiesDao,
+    invoicesDao: _invoicesDao,
+    type: type,
+    startDate: startDate,
+    endDate: endDate,
+  );
 
   /// Reactively watches a party, its filtered invoices and payments, plus all
   /// currently open (unpaid/partial, non-voided) invoices for settlement.
@@ -142,128 +46,14 @@ class PartiesLocalDataSource {
     required int partyId,
     DateTime? startDate,
     DateTime? endDate,
-  }) {
-    final controller = StreamController<PartyDetailsRow?>();
-    StreamSubscription<Party?>? partySub;
-    StreamSubscription<List<Invoice>>? filteredInvoicesSub;
-    StreamSubscription<List<Invoice>>? allInvoicesSub;
-    StreamSubscription<List<Payment>>? paymentsSub;
-
-    Party? latestParty;
-    bool hasPartyEvent = false;
-    List<Invoice>? latestFilteredInvoices;
-    List<Invoice>? latestAllInvoices;
-    List<Payment>? latestPayments;
-
-    void emitIfReady() {
-      if (controller.isClosed || !hasPartyEvent) return;
-      final party = latestParty;
-      if (party == null) {
-        controller.add(null);
-        return;
-      }
-      if (latestFilteredInvoices == null ||
-          latestAllInvoices == null ||
-          latestPayments == null) {
-        return;
-      }
-
-      final invoiceNumbers = <int, String>{
-        for (final inv in latestAllInvoices!) inv.id: inv.invoiceNumber,
-      };
-
-      final openInvoices =
-          latestAllInvoices!
-              .where((inv) => !inv.isVoided && inv.remainingAmount > 0.009)
-              .toList(growable: true)
-            ..sort((a, b) {
-              final dateCmp = a.createdAt.compareTo(b.createdAt);
-              return dateCmp != 0 ? dateCmp : a.id.compareTo(b.id);
-            });
-
-      final payments = latestPayments!
-          .map(
-            (payment) => PaymentWithInvoiceNumberRow(
-              payment: payment,
-              invoiceNumber: payment.invoiceId == null
-                  ? null
-                  : invoiceNumbers[payment.invoiceId],
-            ),
-          )
-          .toList(growable: false);
-
-      controller.add(
-        PartyDetailsRow(
-          party: party,
-          invoices: latestFilteredInvoices!,
-          openInvoices: openInvoices,
-          payments: payments,
-        ),
-      );
-    }
-
-    partySub =
-        (_database.select(_database.parties)
-              ..where((p) => p.id.equals(partyId)))
-            .watchSingleOrNull()
-            .listen(
-              (party) {
-                hasPartyEvent = true;
-                latestParty = party;
-                emitIfReady();
-              },
-              onError: (Object error, StackTrace stackTrace) {
-                if (!controller.isClosed) {
-                  controller.addError(error, stackTrace);
-                }
-              },
-            );
-
-    filteredInvoicesSub = _invoicesDao
-        .watchByParty(partyId, startDate: startDate, endDate: endDate)
-        .listen(
-          (invoices) {
-            latestFilteredInvoices = invoices;
-            emitIfReady();
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            if (!controller.isClosed) controller.addError(error, stackTrace);
-          },
-        );
-
-    allInvoicesSub = _invoicesDao
-        .watchByParty(partyId)
-        .listen(
-          (invoices) {
-            latestAllInvoices = invoices;
-            emitIfReady();
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            if (!controller.isClosed) controller.addError(error, stackTrace);
-          },
-        );
-
-    paymentsSub = _paymentsDao
-        .watchByParty(partyId, startDate: startDate, endDate: endDate)
-        .listen(
-          (payments) {
-            latestPayments = payments;
-            emitIfReady();
-          },
-          onError: (Object error, StackTrace stackTrace) {
-            if (!controller.isClosed) controller.addError(error, stackTrace);
-          },
-        );
-
-    controller.onCancel = () async {
-      await partySub?.cancel();
-      await filteredInvoicesSub?.cancel();
-      await allInvoicesSub?.cancel();
-      await paymentsSub?.cancel();
-    };
-
-    return controller.stream;
-  }
+  }) => watchPartyDetailsStream(
+    database: _database,
+    invoicesDao: _invoicesDao,
+    paymentsDao: _paymentsDao,
+    partyId: partyId,
+    startDate: startDate,
+    endDate: endDate,
+  );
 
   Future<List<Invoice>> getOpenInvoicesForParty(int partyId) =>
       _invoicesDao.getOpenByParty(partyId);
@@ -328,12 +118,12 @@ class PartiesLocalDataSource {
         throw const PartiesDataException('لا يمكن تسجيل سداد على فاتورة ملغاة');
       }
 
-      final currentRemaining = _roundMoney(invoice.remainingAmount);
+      final currentRemaining = roundPartyMoney(invoice.remainingAmount);
       if (currentRemaining <= 0.009) {
         throw const PartiesDataException('تم سداد هذه الفاتورة بالكامل مسبقاً');
       }
 
-      final roundedAmount = _roundMoney(amount);
+      final roundedAmount = roundPartyMoney(amount);
       if (!amount.isFinite || roundedAmount <= 0) {
         throw const PartiesDataException('مبلغ السداد يجب أن يكون أكبر من صفر');
       }
@@ -346,9 +136,9 @@ class PartiesLocalDataSource {
       final effectiveAmount = roundedAmount > currentRemaining
           ? currentRemaining
           : roundedAmount;
-      final rawRemaining = _roundMoney(currentRemaining - effectiveAmount);
+      final rawRemaining = roundPartyMoney(currentRemaining - effectiveAmount);
       final newRemaining = rawRemaining <= 0.009 ? 0.0 : rawRemaining;
-      final newPaid = _roundMoney(invoice.total - newRemaining);
+      final newPaid = roundPartyMoney(invoice.total - newRemaining);
       final newStatus = newRemaining == 0
           ? PaymentStatus.paid
           : PaymentStatus.partial;
@@ -375,13 +165,4 @@ class PartiesLocalDataSource {
       );
     });
   }
-
-  double _roundMoney(double value) => (value * 100).round() / 100.0;
-}
-
-/// Internal data-layer exception carrying a safe Arabic message.
-class PartiesDataException implements Exception {
-  const PartiesDataException(this.message);
-
-  final String message;
 }

@@ -14,11 +14,7 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       final enabled = await _repository.isPinEnabled();
       emit(
-        AuthState(
-          isInitialized: true,
-          isEnabled: enabled,
-          isLocked: enabled,
-        ),
+        AuthState(isInitialized: true, isEnabled: enabled, isLocked: enabled),
       );
     } catch (_) {
       emit(const AuthState(isInitialized: true));
@@ -31,7 +27,9 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       final ok = await _repository.verifyPin(pin);
       if (ok) {
-        emit(state.copyWith(isLocked: false, isBusy: false, errorMessage: null));
+        emit(
+          state.copyWith(isLocked: false, isBusy: false, errorMessage: null),
+        );
         return true;
       }
       emit(
@@ -43,10 +41,7 @@ class AuthCubit extends Cubit<AuthState> {
       return false;
     } catch (_) {
       emit(
-        state.copyWith(
-          isBusy: false,
-          errorMessage: 'تعذر التحقق من رمز PIN',
-        ),
+        state.copyWith(isBusy: false, errorMessage: 'تعذر التحقق من رمز PIN'),
       );
       return false;
     }

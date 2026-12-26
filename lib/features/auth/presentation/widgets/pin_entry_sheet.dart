@@ -16,7 +16,10 @@ class PinEntrySheet extends StatefulWidget {
 
   final PinFlowMode mode;
 
-  static Future<bool> show(BuildContext context, {required PinFlowMode mode}) async {
+  static Future<bool> show(
+    BuildContext context, {
+    required PinFlowMode mode,
+  }) async {
     final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -152,12 +155,17 @@ class _PinEntrySheetState extends State<PinEntrySheet> {
             ),
           ),
           const SizedBox(height: AppSpacing.gutterLg),
-          Text(pinFlowTitle(widget.mode, _step), style: textTheme.headlineMedium),
+          Text(
+            pinFlowTitle(widget.mode, _step),
+            style: textTheme.headlineMedium,
+          ),
           const SizedBox(height: AppSpacing.gutterXs),
           Text(
             pinFlowSubtitle(widget.mode, _step),
             textAlign: TextAlign.center,
-            style: textTheme.bodyMedium?.copyWith(color: AppColors.onSurfaceVariant),
+            style: textTheme.bodyMedium?.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: AppSpacing.section),
           PinDotsIndicator(filledCount: _pin.length, hasError: _error != null),
@@ -168,7 +176,9 @@ class _PinEntrySheetState extends State<PinEntrySheet> {
                 ? null
                 : Text(
                     _error!,
-                    style: textTheme.labelMedium?.copyWith(color: AppColors.crimsonText),
+                    style: textTheme.labelMedium?.copyWith(
+                      color: AppColors.crimsonText,
+                    ),
                   ),
           ),
           const SizedBox(height: AppSpacing.gutterLg),

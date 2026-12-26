@@ -1,20 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../../core/routing/app_routes.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/widgets/date_range_filter_bar.dart';
-import '../../domain/entities/party_entity.dart';
-import '../../domain/entities/party_enums.dart';
-import '../controllers/parties_list/parties_list_cubit.dart';
-import '../controllers/parties_list/parties_list_state.dart';
-import '../widgets/parties_segmented_tabs.dart';
-import '../widgets/party_card.dart';
-import '../widgets/party_form_dialog.dart';
-import '../widgets/party_summary_banner.dart';
-import '../widgets/record_payment_sheet.dart';
+import 'package:kaizen_auto/core/routing/app_routes.dart';
+import 'package:kaizen_auto/core/theme/app_colors.dart';
+import 'package:kaizen_auto/core/theme/app_tokens.dart';
+import 'package:kaizen_auto/core/widgets/date_range_filter_bar.dart';
+import 'package:kaizen_auto/features/parties/domain/entities/party_entity.dart';
+import 'package:kaizen_auto/features/parties/domain/entities/party_enums.dart';
+import 'package:kaizen_auto/features/parties/presentation/controllers/parties_list/parties_list_cubit.dart';
+import 'package:kaizen_auto/features/parties/presentation/controllers/parties_list/parties_list_state.dart';
+import 'package:kaizen_auto/features/parties/presentation/widgets/parties_content_sliver.dart';
+import 'package:kaizen_auto/features/parties/presentation/widgets/parties_list_header.dart';
+import 'package:kaizen_auto/features/parties/presentation/widgets/party_form_dialog.dart';
+import 'package:kaizen_auto/features/parties/presentation/widgets/record_payment_sheet.dart';
 
 /// Main Accounts (`الحسابات`) ledger screen matching `kaizen_auto_5`.
 class PartiesPage extends StatefulWidget {
@@ -82,13 +80,20 @@ class _PartiesPageState extends State<PartiesPage> {
     );
   }
 
+  void _clearSearch(PartiesListCubit cubit) {
+    _searchController.clear();
+    cubit.clearSearch();
+  }
+
   void _showSnack(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: isError ? AppColors.crimson : AppColors.deepSlateNavy,
+          backgroundColor: isError
+              ? AppColors.crimson
+              : AppColors.deepSlateNavy,
         ),
       );
   }
@@ -98,8 +103,6 @@ class _PartiesPageState extends State<PartiesPage> {
     return BlocBuilder<PartiesListCubit, PartiesListState>(
       builder: (context, state) {
         final cubit = context.read<PartiesListCubit>();
-        final filtered = state.filteredParties;
-        final isCustomers = state.activeType == LedgerPartyType.customer;
 
         return Scaffold(
           appBar: AppBar(
@@ -139,227 +142,32 @@ class _PartiesPageState extends State<PartiesPage> {
           ),
           body: CustomScrollView(
             slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.only(
-                  top: AppSpacing.gutterLg,
-                  bottom: AppSpacing.gutterLg,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.pageMargin,
-                        ),
-                        child: PartiesSegmentedTabs<LedgerPartyType>(
-                          firstValue: LedgerPartyType.customer,
-                          firstLabel: LedgerPartyType.customer.pluralArabicLabel,
-                          secondValue: LedgerPartyType.supplier,
-                          secondLabel: LedgerPartyType.supplier.pluralArabicLabel,
-                          selectedValue: state.activeType,
-                          onSelected: cubit.setActiveType,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.gutterLg),
-                      DateRangeFilterBar(
-                        value: state.dateFilter,
-                        onChanged: cubit.setDateFilter,
-                      ),
-                      const SizedBox(height: AppSpacing.gutterLg),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.pageMargin,
-                        ),
-                        child: PartySummaryBanner(
-                          title: state.activeType.summaryTitle,
-                          periodCaption: state.dateFilter.periodCaption,
-                          amount: state.totalRemainingBalance,
-                          icon: isCustomers
-                              ? Icons.trending_up
-                              : Icons.trending_down,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.gutterLg),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.pageMargin,
-                        ),
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: cubit.setSearchQuery,
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            hintText: 'ابحث بالاسم أو رقم الهاتف...',
-                            prefixIcon: const Icon(
-                              Icons.search,
-                              size: 20,
-                              color: AppColors.onSurfaceVariant,
-                            ),
-                            suffixIcon: state.hasSearchQuery
-                                ? IconButton(
-                                    icon: const Icon(Icons.close, size: 18),
-                                    tooltip: 'مسح البحث',
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: Colors.transparent,
-                                      shape: const CircleBorder(),
-                                    ),
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      cubit.clearSearch();
-                                    },
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              PartiesListHeader(
+                activeType: state.activeType,
+                dateFilter: state.dateFilter,
+                totalRemainingBalance: state.totalRemainingBalance,
+                hasSearchQuery: state.hasSearchQuery,
+                searchController: _searchController,
+                onTypeSelected: cubit.setActiveType,
+                onDateFilterChanged: cubit.setDateFilter,
+                onSearchChanged: cubit.setSearchQuery,
+                onClearSearch: () => _clearSearch(cubit),
               ),
-              ..._buildContentSlivers(context, state, filtered),
+              PartiesContentSliver(
+                state: state,
+                filteredParties: state.filteredParties,
+                onRetry: cubit.retry,
+                onClearSearch: () => _clearSearch(cubit),
+                onAddParty: () => _openAddPartyDialog(state.activeType),
+                onOpenDetails: (party) =>
+                    _openPartyDetails(party, state.dateFilter),
+                onSettlePayment: _openQuickSettleSheet,
+              ),
               const SliverToBoxAdapter(child: SizedBox(height: 24)),
             ],
           ),
         );
       },
-    );
-  }
-
-  List<Widget> _buildContentSlivers(
-    BuildContext context,
-    PartiesListState state,
-    List<PartyLedgerSummary> filtered,
-  ) {
-    final cubit = context.read<PartiesListCubit>();
-
-    if (state.status == PartiesListStatus.loading && state.parties.isEmpty) {
-      return const [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ];
-    }
-
-    if (state.status == PartiesListStatus.error && state.parties.isEmpty) {
-      return [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: _FeedbackView(
-            icon: Icons.error_outline,
-            iconColor: AppColors.crimson,
-            title: state.errorMessage ?? 'حدث خطأ أثناء تحميل الحسابات',
-            actionLabel: 'إعادة المحاولة',
-            onAction: cubit.retry,
-          ),
-        ),
-      ];
-    }
-
-    if (filtered.isEmpty) {
-      final isSearching = state.hasSearchQuery;
-      return [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: _FeedbackView(
-            icon: isSearching
-                ? Icons.search_off_outlined
-                : Icons.people_outline,
-            title: isSearching
-                ? 'لا توجد نتائج مطابقة للبحث'
-                : 'لا يوجد ${state.activeType.pluralArabicLabel} مسجلون بعد',
-            subtitle: isSearching
-                ? 'جرّب البحث باسم آخر أو رقم هاتف مختلف'
-                : 'أضف حساباً جديداً لمتابعة الفواتير والأرصدة والدفعات',
-            actionLabel: isSearching ? 'مسح البحث' : 'إضافة حساب',
-            onAction: isSearching
-                ? () {
-                    _searchController.clear();
-                    cubit.clearSearch();
-                  }
-                : () => _openAddPartyDialog(state.activeType),
-          ),
-        ),
-      ];
-    }
-
-    return [
-      SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
-        sliver: SliverList.separated(
-          itemCount: filtered.length,
-          separatorBuilder: (_, _) =>
-              const SizedBox(height: AppSpacing.gutterSm),
-          itemBuilder: (context, index) {
-            final item = filtered[index];
-            return PartyCard(
-              summary: item,
-              onTap: () => _openPartyDetails(item.party, state.dateFilter),
-              onSettlePayment: () => _openQuickSettleSheet(item.party),
-            );
-          },
-        ),
-      ),
-    ];
-  }
-}
-
-class _FeedbackView extends StatelessWidget {
-  const _FeedbackView({
-    required this.icon,
-    required this.title,
-    required this.actionLabel,
-    required this.onAction,
-    this.subtitle,
-    this.iconColor = AppColors.onSurfaceVariant,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String? subtitle;
-  final String actionLabel;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.section),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceMuted,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 28, color: iconColor),
-          ),
-          const SizedBox(height: AppSpacing.gutterMd),
-          Text(
-            title,
-            style: theme.textTheme.titleMedium,
-            textAlign: TextAlign.center,
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: AppSpacing.gutterXs),
-            Text(
-              subtitle!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: AppColors.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-          const SizedBox(height: AppSpacing.gutterLg),
-          OutlinedButton(onPressed: onAction, child: Text(actionLabel)),
-        ],
-      ),
     );
   }
 }

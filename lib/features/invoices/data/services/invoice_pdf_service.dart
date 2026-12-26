@@ -63,19 +63,13 @@ class InvoicePdfService {
           padding: const pw.EdgeInsets.only(top: 10),
           decoration: pw.BoxDecoration(
             border: pw.Border(
-              top: pw.BorderSide(
-                color: PdfColor.fromHex('E2E8F0'),
-                width: 0.7,
-              ),
+              top: pw.BorderSide(color: PdfColor.fromHex('E2E8F0'), width: 0.7),
             ),
           ),
           child: pw.Text(
             '${shopSettings.displayShopName} — Kaizen Auto Offline Invoice',
             textDirection: pw.TextDirection.ltr,
-            style: pw.TextStyle(
-              fontSize: 8,
-              color: PdfColor.fromHex('64748B'),
-            ),
+            style: pw.TextStyle(fontSize: 8, color: PdfColor.fromHex('64748B')),
           ),
         ),
       ),

@@ -35,10 +35,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String newPin,
   }) async {
     try {
-      await _localDataSource.changePin(
-        currentPin: currentPin,
-        newPin: newPin,
-      );
+      await _localDataSource.changePin(currentPin: currentPin, newPin: newPin);
     } on AuthDataException catch (e) {
       throw AuthException(e.message);
     }

@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../../core/routing/app_routes.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../domain/entities/invoice_enums.dart';
-import '../controllers/invoices_list/invoices_list_cubit.dart';
-import '../controllers/invoices_list/invoices_list_state.dart';
-import '../utils/invoice_formatters.dart';
-import '../widgets/invoice_list_card.dart';
-import '../widgets/invoice_segmented_toggle.dart';
-import '../widgets/invoices_empty_state.dart';
+import 'package:kaizen_auto/core/routing/app_routes.dart';
+import 'package:kaizen_auto/core/theme/app_colors.dart';
+import 'package:kaizen_auto/core/theme/app_tokens.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_enums.dart';
+import 'package:kaizen_auto/features/invoices/presentation/controllers/invoices_list/invoices_list_cubit.dart';
+import 'package:kaizen_auto/features/invoices/presentation/controllers/invoices_list/invoices_list_state.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/invoices_empty_state.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/invoices_filter_header.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/invoices_list_content.dart';
 
 /// Invoices list screen (`الفواتير`) styled after `kaizen_auto_5/prices.png`.
 class InvoicesPage extends StatefulWidget {
@@ -126,7 +123,6 @@ class _InvoicesPageState extends State<InvoicesPage> {
               state.status == InvoicesListStatus.loading) {
             return const Center(child: CircularProgressIndicator());
           }
-
           if (state.status == InvoicesListStatus.error) {
             return InvoicesEmptyState(
               icon: Icons.error_outline,
@@ -139,301 +135,38 @@ class _InvoicesPageState extends State<InvoicesPage> {
           }
 
           final cubit = context.read<InvoicesListCubit>();
-          final filtered = state.filteredInvoices;
-
           return Column(
             children: [
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  AppSpacing.pageMargin,
-                  AppSpacing.gutterLg,
-                  AppSpacing.pageMargin,
-                  AppSpacing.gutterMd,
-                ),
-                child: Column(
-                  children: [
-                    InvoiceSegmentedToggle<InvoiceTypeFilter>(
-                      options: const [
-                        InvoiceToggleOption(
-                          value: InvoiceTypeFilter.all,
-                          label: 'الكل',
-                        ),
-                        InvoiceToggleOption(
-                          value: InvoiceTypeFilter.sale,
-                          label: 'بيع',
-                        ),
-                        InvoiceToggleOption(
-                          value: InvoiceTypeFilter.purchase,
-                          label: 'شراء',
-                        ),
-                      ],
-                      selectedValue: state.typeFilter,
-                      onChanged: cubit.setTypeFilter,
-                    ),
-                    const SizedBox(height: AppSpacing.gutterMd),
-                    _PaymentStatusFilterRow(
-                      selectedStatus: state.paymentStatusFilter,
-                      onSelect: cubit.setPaymentStatusFilter,
-                    ),
-                    const SizedBox(height: AppSpacing.gutterMd),
-                    _InvoicesSummaryBanner(
-                      typeFilter: state.typeFilter,
-                      activeCount: state.activeFilteredCount,
-                      totalAmount: state.activeFilteredTotal,
-                      remainingAmount: state.activeFilteredRemaining,
-                    ),
-                    const SizedBox(height: AppSpacing.gutterMd),
-                    TextField(
-                      controller: _searchController,
-                      onChanged: cubit.setSearchQuery,
-                      decoration: InputDecoration(
-                        hintText: 'ابحث برقم الفاتورة أو اسم العميل/المورد...',
-                        prefixIcon: const Icon(Icons.search, size: 20),
-                        suffixIcon: _searchController.text.isEmpty
-                            ? null
-                            : IconButton(
-                                onPressed: () {
-                                  _searchController.clear();
-                                  cubit.setSearchQuery('');
-                                },
-                                icon: const Icon(Icons.clear, size: 18),
-                              ),
-                        filled: true,
-                        fillColor: AppColors.crispWhite,
-                        contentPadding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppSpacing.gutterLg,
-                          vertical: AppSpacing.gutterMd,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: AppRadii.cardMd,
-                          borderSide: const BorderSide(
-                            color: AppColors.cardBorder,
-                          ),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: AppRadii.cardMd,
-                          borderSide: const BorderSide(
-                            color: AppColors.cardBorder,
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: AppRadii.cardMd,
-                          borderSide: const BorderSide(
-                            color: AppColors.deepSlateNavy,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              InvoicesFilterHeader(
+                typeFilter: state.typeFilter,
+                paymentStatusFilter: state.paymentStatusFilter,
+                activeCount: state.activeFilteredCount,
+                totalAmount: state.activeFilteredTotal,
+                remainingAmount: state.activeFilteredRemaining,
+                searchController: _searchController,
+                onTypeFilterChanged: cubit.setTypeFilter,
+                onPaymentStatusChanged: cubit.setPaymentStatusFilter,
+                onSearchChanged: cubit.setSearchQuery,
+                onClearSearch: () {
+                  _searchController.clear();
+                  cubit.setSearchQuery('');
+                },
               ),
               Expanded(
-                child: filtered.isEmpty
-                    ? state.hasActiveFilters
-                          ? InvoicesEmptyState(
-                              icon: Icons.search_off_outlined,
-                              title: 'لا توجد فواتير مطابقة',
-                              subtitle:
-                                  'جرّب تغيير البحث أو إزالة الفلاتر المحددة',
-                              actionLabel: 'مسح الفلاتر',
-                              onAction: _clearFilters,
-                            )
-                          : InvoicesEmptyState(
-                              icon: Icons.receipt_long_outlined,
-                              title: 'لا توجد فواتير بعد',
-                              subtitle: 'ابدأ بإنشاء أول فاتورة بيع أو شراء من زر + فاتورة جديدة',
-                              actionLabel: '+ فاتورة جديدة',
-                              onAction: () =>
-                                  _openCreateInvoice(state.typeFilter),
-                            )
-                    : ListView.separated(
-                        padding: const EdgeInsetsDirectional.fromSTEB(
-                          AppSpacing.pageMargin,
-                          AppSpacing.gutterXs,
-                          AppSpacing.pageMargin,
-                          96,
-                        ),
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppSpacing.gutterSm),
-                        itemBuilder: (context, index) {
-                          final invoice = filtered[index];
-                          return InvoiceListCard(
-                            invoice: invoice,
-                            onTap: () => context.pushNamed(
-                              AppRoutes.invoiceDetailsName,
-                              pathParameters: {'id': '${invoice.id}'},
-                            ),
-                          );
-                        },
-                      ),
+                child: InvoicesListContent(
+                  invoices: state.filteredInvoices,
+                  hasActiveFilters: state.hasActiveFilters,
+                  onClearFilters: _clearFilters,
+                  onCreateInvoice: () => _openCreateInvoice(state.typeFilter),
+                  onSelectInvoice: (invoice) => context.pushNamed(
+                    AppRoutes.invoiceDetailsName,
+                    pathParameters: {'id': '${invoice.id}'},
+                  ),
+                ),
               ),
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _PaymentStatusFilterRow extends StatelessWidget {
-  const _PaymentStatusFilterRow({
-    required this.selectedStatus,
-    required this.onSelect,
-  });
-
-  final InvoicePaymentStatus? selectedStatus;
-  final ValueChanged<InvoicePaymentStatus?> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 36,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          _FilterPill(
-            label: 'الكل',
-            isSelected: selectedStatus == null,
-            onTap: () => onSelect(null),
-          ),
-          const SizedBox(width: AppSpacing.gutterSm),
-          for (final status in InvoicePaymentStatus.values) ...[
-            _FilterPill(
-              label: status.shortArabicLabel,
-              isSelected: selectedStatus == status,
-              onTap: () => onSelect(status),
-            ),
-            if (status != InvoicePaymentStatus.values.last)
-              const SizedBox(width: AppSpacing.gutterSm),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _FilterPill extends StatelessWidget {
-  const _FilterPill({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Material(
-      color: isSelected ? AppColors.automotiveAmber : AppColors.crispWhite,
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: isSelected ? AppColors.automotiveAmber : AppColors.cardBorder,
-          width: 1,
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.gutterLg,
-            vertical: AppSpacing.gutterXs,
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: textTheme.labelMedium?.copyWith(
-                color: isSelected
-                    ? AppColors.crispWhite
-                    : AppColors.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _InvoicesSummaryBanner extends StatelessWidget {
-  const _InvoicesSummaryBanner({
-    required this.typeFilter,
-    required this.activeCount,
-    required this.totalAmount,
-    required this.remainingAmount,
-  });
-
-  final InvoiceTypeFilter typeFilter;
-  final int activeCount;
-  final double totalAmount;
-  final double remainingAmount;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final title = switch (typeFilter) {
-      InvoiceTypeFilter.all => 'إجمالي الفواتير النشطة',
-      InvoiceTypeFilter.sale => 'إجمالي فواتير البيع النشطة',
-      InvoiceTypeFilter.purchase => 'إجمالي فواتير الشراء النشطة',
-    };
-
-    return Container(
-      padding: const EdgeInsetsDirectional.all(AppSpacing.gutterLg),
-      decoration: BoxDecoration(
-        color: AppColors.deepSlateNavy,
-        borderRadius: AppRadii.cardLg,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: textTheme.labelMedium?.copyWith(
-                    color: AppColors.crispWhite.withValues(alpha: 0.9),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '$activeCount فاتورة'
-                  '${remainingAmount > 0 ? ' • متبقي ${InvoiceFormatters.formatCurrency(remainingAmount)}' : ''}',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: AppColors.crispWhite.withValues(alpha: 0.7),
-                    fontFeatures: AppTypography.tabularFeatures,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.gutterXs),
-                Text(
-                  InvoiceFormatters.formatCurrency(totalAmount),
-                  style: textTheme.displayMedium?.copyWith(
-                    color: AppColors.crispWhite,
-                    fontFeatures: AppTypography.tabularFeatures,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.crispWhite.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.trending_up,
-              color: AppColors.crispWhite,
-              size: 24,
-            ),
-          ),
-        ],
       ),
     );
   }

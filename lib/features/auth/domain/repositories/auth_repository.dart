@@ -6,10 +6,7 @@ abstract interface class AuthRepository {
 
   Future<void> disablePin(String currentPin);
 
-  Future<void> changePin({
-    required String currentPin,
-    required String newPin,
-  });
+  Future<void> changePin({required String currentPin, required String newPin});
 
   Future<bool> verifyPin(String pin);
 }

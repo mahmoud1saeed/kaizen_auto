@@ -33,106 +33,124 @@ void main() {
     await db.close();
   });
 
-  test('settles credit invoice from credit -> partial -> paid and logs payments', () async {
-    final customerId = await db.partiesDao.insertParty(
-      PartiesCompanion.insert(name: 'أحمد محمود', type: PartyType.customer),
-    );
-    final productId = await db.productsDao.insertProduct(
-      ProductsCompanion.insert(
-        categoryId: 1,
-        name: 'زيت فتيس أوتوماتيك',
-        quantity: const Value(10),
-        sellPrice: const Value(250),
-      ),
-    );
+  test(
+    'settles credit invoice from credit -> partial -> paid and logs payments',
+    () async {
+      final customerId = await db.partiesDao.insertParty(
+        PartiesCompanion.insert(name: 'أحمد محمود', type: PartyType.customer),
+      );
+      final productId = await db.productsDao.insertProduct(
+        ProductsCompanion.insert(
+          categoryId: 1,
+          name: 'زيت فتيس أوتوماتيك',
+          quantity: const Value(10),
+          sellPrice: const Value(250),
+        ),
+      );
 
-    final created = await invoicesDataSource.createInvoiceAtomically(
-      type: InvoiceType.sale,
-      partyId: customerId,
-      items: [CreateInvoiceLineInput(productId: productId, quantity: 2, unitPrice: 250)],
-      discount: 0,
-      paymentStatus: PaymentStatus.credit,
-      paidAmount: 0,
-    );
-    final invoiceId = created.invoice.id;
-    expect(created.invoice.paidAmount, 0);
-    expect(created.invoice.remainingAmount, 500);
-    expect(created.invoice.paymentStatus, PaymentStatus.credit);
+      final created = await invoicesDataSource.createInvoiceAtomically(
+        type: InvoiceType.sale,
+        partyId: customerId,
+        items: [
+          CreateInvoiceLineInput(
+            productId: productId,
+            quantity: 2,
+            unitPrice: 250,
+          ),
+        ],
+        discount: 0,
+        paymentStatus: PaymentStatus.credit,
+        paidAmount: 0,
+      );
+      final invoiceId = created.invoice.id;
+      expect(created.invoice.paidAmount, 0);
+      expect(created.invoice.remainingAmount, 500);
+      expect(created.invoice.paymentStatus, PaymentStatus.credit);
 
-    await partiesDataSource.recordPaymentAtomically(
-      partyId: customerId,
-      invoiceId: invoiceId,
-      amount: 200,
-    );
-
-    final afterPartial = await db.invoicesDao.getById(invoiceId);
-    expect(afterPartial!.paidAmount, 200);
-    expect(afterPartial.remainingAmount, 300);
-    expect(afterPartial.paymentStatus, PaymentStatus.partial);
-
-    await expectLater(
-      () => partiesDataSource.recordPaymentAtomically(
+      await partiesDataSource.recordPaymentAtomically(
         partyId: customerId,
         invoiceId: invoiceId,
-        amount: 350,
-      ),
-      throwsA(isA<PartiesDataException>()),
-    );
+        amount: 200,
+      );
 
-    await partiesDataSource.recordPaymentAtomically(
-      partyId: customerId,
-      invoiceId: invoiceId,
-      amount: 300,
-    );
+      final afterPartial = await db.invoicesDao.getById(invoiceId);
+      expect(afterPartial!.paidAmount, 200);
+      expect(afterPartial.remainingAmount, 300);
+      expect(afterPartial.paymentStatus, PaymentStatus.partial);
 
-    final afterFull = await db.invoicesDao.getById(invoiceId);
-    expect(afterFull!.paidAmount, 500);
-    expect(afterFull.remainingAmount, 0);
-    expect(afterFull.paymentStatus, PaymentStatus.paid);
+      await expectLater(
+        () => partiesDataSource.recordPaymentAtomically(
+          partyId: customerId,
+          invoiceId: invoiceId,
+          amount: 350,
+        ),
+        throwsA(isA<PartiesDataException>()),
+      );
 
-    final payments = await db.select(db.payments).get();
-    expect(payments.length, 2);
-    expect(payments.map((p) => p.amount).toList(), [200, 300]);
-  });
+      await partiesDataSource.recordPaymentAtomically(
+        partyId: customerId,
+        invoiceId: invoiceId,
+        amount: 300,
+      );
 
-  test('settles partial invoice to paid in a single remaining payment', () async {
-    final customerId = await db.partiesDao.insertParty(
-      PartiesCompanion.insert(name: 'محمد علي', type: PartyType.customer),
-    );
-    final productId = await db.productsDao.insertProduct(
-      ProductsCompanion.insert(
-        categoryId: 2,
-        name: 'فلتر هواء',
-        quantity: const Value(8),
-        sellPrice: const Value(100),
-      ),
-    );
+      final afterFull = await db.invoicesDao.getById(invoiceId);
+      expect(afterFull!.paidAmount, 500);
+      expect(afterFull.remainingAmount, 0);
+      expect(afterFull.paymentStatus, PaymentStatus.paid);
 
-    final created = await invoicesDataSource.createInvoiceAtomically(
-      type: InvoiceType.sale,
-      partyId: customerId,
-      items: [CreateInvoiceLineInput(productId: productId, quantity: 3, unitPrice: 100)],
-      discount: 0,
-      paymentStatus: PaymentStatus.partial,
-      paidAmount: 120,
-    );
+      final payments = await db.select(db.payments).get();
+      expect(payments.length, 2);
+      expect(payments.map((p) => p.amount).toList(), [200, 300]);
+    },
+  );
 
-    expect(created.invoice.paidAmount, 120);
-    expect(created.invoice.remainingAmount, 180);
-    expect(created.invoice.paymentStatus, PaymentStatus.partial);
+  test(
+    'settles partial invoice to paid in a single remaining payment',
+    () async {
+      final customerId = await db.partiesDao.insertParty(
+        PartiesCompanion.insert(name: 'محمد علي', type: PartyType.customer),
+      );
+      final productId = await db.productsDao.insertProduct(
+        ProductsCompanion.insert(
+          categoryId: 2,
+          name: 'فلتر هواء',
+          quantity: const Value(8),
+          sellPrice: const Value(100),
+        ),
+      );
 
-    await partiesDataSource.recordPaymentAtomically(
-      partyId: customerId,
-      invoiceId: created.invoice.id,
-      amount: 180,
-    );
+      final created = await invoicesDataSource.createInvoiceAtomically(
+        type: InvoiceType.sale,
+        partyId: customerId,
+        items: [
+          CreateInvoiceLineInput(
+            productId: productId,
+            quantity: 3,
+            unitPrice: 100,
+          ),
+        ],
+        discount: 0,
+        paymentStatus: PaymentStatus.partial,
+        paidAmount: 120,
+      );
 
-    final settled = await db.invoicesDao.getById(created.invoice.id);
-    expect(settled!.paidAmount, 300);
-    expect(settled.remainingAmount, 0);
-    expect(settled.paymentStatus, PaymentStatus.paid);
+      expect(created.invoice.paidAmount, 120);
+      expect(created.invoice.remainingAmount, 180);
+      expect(created.invoice.paymentStatus, PaymentStatus.partial);
 
-    final payments = await db.select(db.payments).get();
-    expect(payments.length, 2);
-  });
+      await partiesDataSource.recordPaymentAtomically(
+        partyId: customerId,
+        invoiceId: created.invoice.id,
+        amount: 180,
+      );
+
+      final settled = await db.invoicesDao.getById(created.invoice.id);
+      expect(settled!.paidAmount, 300);
+      expect(settled.remainingAmount, 0);
+      expect(settled.paymentStatus, PaymentStatus.paid);
+
+      final payments = await db.select(db.payments).get();
+      expect(payments.length, 2);
+    },
+  );
 }

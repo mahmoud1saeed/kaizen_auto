@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../domain/entities/category_entity.dart';
-import '../../domain/entities/inventory_failure.dart';
-import '../controllers/categories/categories_cubit.dart';
-import '../controllers/categories/categories_state.dart';
-import '../widgets/category_form_dialog.dart';
-import '../widgets/inventory_empty_state.dart';
+import 'package:kaizen_auto/core/theme/app_colors.dart';
+import 'package:kaizen_auto/core/theme/app_tokens.dart';
+import 'package:kaizen_auto/features/inventory/domain/entities/category_entity.dart';
+import 'package:kaizen_auto/features/inventory/domain/entities/inventory_failure.dart';
+import 'package:kaizen_auto/features/inventory/presentation/controllers/categories/categories_cubit.dart';
+import 'package:kaizen_auto/features/inventory/presentation/controllers/categories/categories_state.dart';
+import 'package:kaizen_auto/features/inventory/presentation/widgets/category_delete_dialog.dart';
+import 'package:kaizen_auto/features/inventory/presentation/widgets/category_form_dialog.dart';
+import 'package:kaizen_auto/features/inventory/presentation/widgets/category_tile.dart';
+import 'package:kaizen_auto/features/inventory/presentation/widgets/inventory_empty_state.dart';
 
 /// Categories CRUD management screen (`إدارة التصنيفات`).
 class CategoriesPage extends StatelessWidget {
@@ -84,28 +84,7 @@ class CategoriesPage extends StatelessWidget {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('حذف التصنيف'),
-        content: Text('هل تريد حذف تصنيف "${category.name}"؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.crimson,
-              foregroundColor: AppColors.crispWhite,
-            ),
-            child: const Text('حذف'),
-          ),
-        ],
-      ),
-    );
-
+    final confirmed = await CategoryDeleteDialog.show(context, category.name);
     if (confirmed != true || !context.mounted) return;
     final result = await context.read<CategoriesCubit>().deleteCategory(
       category.id,
@@ -149,7 +128,6 @@ class CategoriesPage extends StatelessWidget {
               state.status == CategoriesStatus.loading) {
             return const Center(child: CircularProgressIndicator());
           }
-
           if (state.status == CategoriesStatus.error) {
             return InventoryEmptyState(
               icon: Icons.error_outline,
@@ -160,7 +138,6 @@ class CategoriesPage extends StatelessWidget {
               isError: true,
             );
           }
-
           if (state.categories.isEmpty) {
             return InventoryEmptyState(
               icon: Icons.category_outlined,
@@ -170,7 +147,6 @@ class CategoriesPage extends StatelessWidget {
               onAction: () => _openAddDialog(context),
             );
           }
-
           return ListView.separated(
             padding: const EdgeInsetsDirectional.fromSTEB(
               AppSpacing.pageMargin,
@@ -184,8 +160,7 @@ class CategoriesPage extends StatelessWidget {
             itemBuilder: (context, index) {
               final category = state.categories[index];
               final productCount = state.productCountFor(category.id);
-
-              return _CategoryTile(
+              return CategoryTile(
                 category: category,
                 activeProductCount: productCount,
                 onRename: () => _openRenameDialog(context, category),
@@ -194,103 +169,6 @@ class CategoriesPage extends StatelessWidget {
             },
           );
         },
-      ),
-    );
-  }
-}
-
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({
-    required this.category,
-    required this.activeProductCount,
-    required this.onRename,
-    required this.onDelete,
-  });
-
-  final CategoryEntity category;
-  final int activeProductCount;
-  final VoidCallback onRename;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: AppSpacing.gutterLg,
-        vertical: AppSpacing.gutterMd,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.crispWhite,
-        borderRadius: AppRadii.cardLg,
-        border: Border.all(color: AppColors.cardBorder, width: 1),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
-              borderRadius: AppRadii.cardMd,
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.category_outlined,
-              size: 18,
-              color: AppColors.deepSlateNavy,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.gutterMd),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  category.name,
-                  style: textTheme.titleSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: AppSpacing.gutterXs),
-                Text(
-                  '$activeProductCount صنف نشط',
-                  style: textTheme.labelSmall?.copyWith(
-                    fontFeatures: AppTypography.tabularFeatures,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: onRename,
-            tooltip: 'تعديل الاسم',
-            style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
-            icon: const Icon(Icons.edit_outlined, size: 18),
-          ),
-          const SizedBox(width: AppSpacing.gutterXs),
-          IconButton(
-            onPressed: onDelete,
-            tooltip: 'حذف التصنيف',
-            style: IconButton.styleFrom(
-              minimumSize: const Size(36, 36),
-              foregroundColor: activeProductCount > 0
-                  ? AppColors.onSurfaceVariant
-                  : AppColors.crimsonText,
-              backgroundColor: activeProductCount > 0
-                  ? AppColors.surfaceMuted
-                  : AppColors.crimsonTint,
-              side: BorderSide(
-                color: activeProductCount > 0
-                    ? AppColors.cardBorder
-                    : AppColors.crimsonTint,
-                width: 1,
-              ),
-            ),
-            icon: const Icon(Icons.delete_outline, size: 18),
-          ),
-        ],
       ),
     );
   }

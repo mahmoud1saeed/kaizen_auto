@@ -4,7 +4,8 @@ import 'package:intl/intl.dart';
 abstract final class DashboardFormatters {
   static final NumberFormat _currency = NumberFormat('#,##0.##', 'en_US');
 
-  static String formatCurrency(double value) => '${_currency.format(value)} ج.م';
+  static String formatCurrency(double value) =>
+      '${_currency.format(value)} ج.م';
 
   static String formatQuantity(double value) {
     if (value == value.roundToDouble()) return value.toInt().toString();

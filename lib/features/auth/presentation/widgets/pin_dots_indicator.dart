@@ -31,7 +31,9 @@ class PinDotsIndicator extends StatelessWidget {
               : (isFilled ? AppColors.deepSlateNavy : AppColors.outlineStrong);
 
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterSm),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.gutterSm,
+            ),
             child: AnimatedContainer(
               duration: AppMotion.stateChange,
               curve: AppMotion.stateChangeCurve,

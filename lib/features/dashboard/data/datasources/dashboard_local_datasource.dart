@@ -140,12 +140,42 @@ class DashboardLocalDataSource {
     }
 
     subs
-      ..add(watchTodaySalesTotal().listen((v) { todaySales = v; emitIfReady(); }, onError: onErr))
-      ..add(watchLowStockCount().listen((v) { lowStockCount = v; emitIfReady(); }, onError: onErr))
-      ..add(watchRemainingSumByType(InvoiceType.sale).listen((v) { receivables = v; emitIfReady(); }, onError: onErr))
-      ..add(watchRemainingSumByType(InvoiceType.purchase).listen((v) { payables = v; emitIfReady(); }, onError: onErr))
-      ..add(watchLowStockAlerts().listen((v) { alerts = v; emitIfReady(); }, onError: onErr))
-      ..add(watchRecentNonVoidedInvoices().listen((v) { recentInvoices = v; emitIfReady(); }, onError: onErr));
+      ..add(
+        watchTodaySalesTotal().listen((v) {
+          todaySales = v;
+          emitIfReady();
+        }, onError: onErr),
+      )
+      ..add(
+        watchLowStockCount().listen((v) {
+          lowStockCount = v;
+          emitIfReady();
+        }, onError: onErr),
+      )
+      ..add(
+        watchRemainingSumByType(InvoiceType.sale).listen((v) {
+          receivables = v;
+          emitIfReady();
+        }, onError: onErr),
+      )
+      ..add(
+        watchRemainingSumByType(InvoiceType.purchase).listen((v) {
+          payables = v;
+          emitIfReady();
+        }, onError: onErr),
+      )
+      ..add(
+        watchLowStockAlerts().listen((v) {
+          alerts = v;
+          emitIfReady();
+        }, onError: onErr),
+      )
+      ..add(
+        watchRecentNonVoidedInvoices().listen((v) {
+          recentInvoices = v;
+          emitIfReady();
+        }, onError: onErr),
+      );
 
     controller.onCancel = () async {
       for (final sub in subs) {

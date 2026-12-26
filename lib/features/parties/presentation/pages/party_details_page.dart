@@ -1,22 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../../core/routing/app_routes.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/date_range_filter_bar.dart';
-import '../../domain/entities/party_entity.dart';
-import '../controllers/party_details/party_details_cubit.dart';
-import '../controllers/party_details/party_details_state.dart';
-import '../utils/parties_formatters.dart';
-import '../widgets/parties_segmented_tabs.dart';
-import '../widgets/party_form_dialog.dart';
-import '../widgets/party_invoice_card.dart';
-import '../widgets/party_payment_card.dart';
-import '../widgets/party_summary_banner.dart';
-import '../widgets/record_payment_sheet.dart';
+import 'package:kaizen_auto/core/routing/app_routes.dart';
+import 'package:kaizen_auto/core/theme/app_colors.dart';
+import 'package:kaizen_auto/core/theme/app_tokens.dart';
+import 'package:kaizen_auto/features/parties/domain/entities/party_entity.dart';
+import 'package:kaizen_auto/features/parties/presentation/controllers/party_details/party_details_cubit.dart';
+import 'package:kaizen_auto/features/parties/presentation/controllers/party_details/party_details_state.dart';
+import 'package:kaizen_auto/features/parties/presentation/widgets/party_centered_message.dart';
+import 'package:kaizen_auto/features/parties/presentation/widgets/party_details_slivers.dart';
+import 'package:kaizen_auto/features/parties/presentation/widgets/party_form_dialog.dart';
+import 'package:kaizen_auto/features/parties/presentation/widgets/record_payment_sheet.dart';
 
 /// Party ledger details screen showing balance, linked invoices, and payments.
 class PartyDetailsPage extends StatelessWidget {
@@ -69,7 +63,9 @@ class PartyDetailsPage extends StatelessWidget {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: isError ? AppColors.crimson : AppColors.deepSlateNavy,
+          backgroundColor: isError
+              ? AppColors.crimson
+              : AppColors.deepSlateNavy,
         ),
       );
   }
@@ -129,7 +125,7 @@ class PartyDetailsPage extends StatelessWidget {
     }
 
     if (state.status == PartyDetailsStatus.notFound) {
-      return _CenteredMessage(
+      return PartyCenteredMessage(
         icon: Icons.person_off_outlined,
         title: 'لم يتم العثور على هذا الحساب',
         actionLabel: 'العودة',
@@ -138,7 +134,7 @@ class PartyDetailsPage extends StatelessWidget {
     }
 
     if (state.status == PartyDetailsStatus.error && state.details == null) {
-      return _CenteredMessage(
+      return PartyCenteredMessage(
         icon: Icons.error_outline,
         iconColor: AppColors.crimson,
         title: state.errorMessage ?? 'تعذر تحميل تفاصيل الحساب',
@@ -152,337 +148,27 @@ class PartyDetailsPage extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final phone = details.party.phone?.trim();
-    final notes = details.party.notes?.trim();
-    final hasContactCard =
-        (phone != null && phone.isNotEmpty) ||
-        (notes != null && notes.isNotEmpty);
-
     return CustomScrollView(
       slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.only(
-            top: AppSpacing.gutterLg,
-            bottom: AppSpacing.gutterLg,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (hasContactCard) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.pageMargin,
-                    ),
-                    child: _PartyInfoCard(phone: phone, notes: notes),
-                  ),
-                  const SizedBox(height: AppSpacing.gutterMd),
-                ],
-                DateRangeFilterBar(
-                  value: state.dateFilter,
-                  onChanged: cubit.setDateFilter,
-                ),
-                const SizedBox(height: AppSpacing.gutterLg),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.pageMargin,
-                  ),
-                  child: PartySummaryBanner(
-                    title: details.party.type.detailsBalanceTitle,
-                    periodCaption: state.dateFilter.periodCaption,
-                    amount: details.periodRemainingBalance,
-                    icon: details.periodRemainingBalance <= 0.009
-                        ? Icons.verified_outlined
-                        : Icons.account_balance_wallet_outlined,
-                    footer: _BannerFooter(
-                      totalBilled: details.periodTotalBilled,
-                      totalPaid: details.periodTotalPaid,
-                      canSettle: details.hasOpenInvoices,
-                      onSettle: () => _openSettleSheet(context, details),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.gutterLg),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.pageMargin,
-                  ),
-                  child: PartiesSegmentedTabs<PartyDetailsSection>(
-                    firstValue: PartyDetailsSection.invoices,
-                    firstLabel: 'الفواتير (${details.invoices.length})',
-                    secondValue: PartyDetailsSection.payments,
-                    secondLabel: 'سجل الدفعات (${details.payments.length})',
-                    selectedValue: state.activeSection,
-                    onSelected: cubit.setActiveSection,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        PartyDetailsOverviewSliver(
+          details: details,
+          dateFilter: state.dateFilter,
+          activeSection: state.activeSection,
+          onDateFilterChanged: cubit.setDateFilter,
+          onSectionSelected: cubit.setActiveSection,
+          onSettleAll: () => _openSettleSheet(context, details),
         ),
         if (state.activeSection == PartyDetailsSection.invoices)
-          ..._buildInvoicesSlivers(context, details)
+          PartyInvoicesSliver(
+            invoices: details.invoices,
+            onInvoiceTap: (id) => _openInvoiceDetails(context, id),
+            onSettleInvoice: (invoice) =>
+                _openSettleSheet(context, details, invoice: invoice),
+          )
         else
-          ..._buildPaymentsSlivers(details),
+          PartyPaymentsSliver(payments: details.payments),
         const SliverToBoxAdapter(child: SizedBox(height: 24)),
       ],
-    );
-  }
-
-  List<Widget> _buildInvoicesSlivers(
-    BuildContext context,
-    PartyDetailsEntity details,
-  ) {
-    if (details.invoices.isEmpty) {
-      return const [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: _CenteredMessage(
-            icon: Icons.receipt_long_outlined,
-            title: 'لا توجد فواتير في هذه الفترة',
-          ),
-        ),
-      ];
-    }
-
-    return [
-      SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
-        sliver: SliverList.separated(
-          itemCount: details.invoices.length,
-          separatorBuilder: (_, _) =>
-              const SizedBox(height: AppSpacing.gutterSm),
-          itemBuilder: (context, index) {
-            final invoice = details.invoices[index];
-            return PartyInvoiceCard(
-              invoice: invoice,
-              onTap: () => _openInvoiceDetails(context, invoice.id),
-              onSettle: () =>
-                  _openSettleSheet(context, details, invoice: invoice),
-            );
-          },
-        ),
-      ),
-    ];
-  }
-
-  List<Widget> _buildPaymentsSlivers(PartyDetailsEntity details) {
-    if (details.payments.isEmpty) {
-      return const [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: _CenteredMessage(
-            icon: Icons.payments_outlined,
-            title: 'لا توجد دفعات مسجلة في هذه الفترة',
-          ),
-        ),
-      ];
-    }
-
-    return [
-      SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
-        sliver: SliverList.separated(
-          itemCount: details.payments.length,
-          separatorBuilder: (_, _) =>
-              const SizedBox(height: AppSpacing.gutterSm),
-          itemBuilder: (context, index) =>
-              PartyPaymentCard(payment: details.payments[index]),
-        ),
-      ),
-    ];
-  }
-}
-
-class _PartyInfoCard extends StatelessWidget {
-  const _PartyInfoCard({this.phone, this.notes});
-
-  final String? phone;
-  final String? notes;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.gutterMd),
-      decoration: BoxDecoration(
-        color: AppColors.crispWhite,
-        borderRadius: AppRadii.cardLg,
-        border: Border.all(color: AppColors.cardBorder, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (phone != null && phone!.isNotEmpty)
-            Row(
-              children: [
-                const Icon(
-                  Icons.phone_outlined,
-                  size: 16,
-                  color: AppColors.onSurfaceVariant,
-                ),
-                const SizedBox(width: AppSpacing.gutterSm),
-                Text(
-                  phone!,
-                  style: AppTypography.monoSmall.copyWith(
-                    color: AppColors.deepSlateNavy,
-                  ),
-                  textDirection: TextDirection.ltr,
-                ),
-              ],
-            ),
-          if (phone != null &&
-              phone!.isNotEmpty &&
-              notes != null &&
-              notes!.isNotEmpty)
-            const SizedBox(height: AppSpacing.gutterSm),
-          if (notes != null && notes!.isNotEmpty)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.notes_outlined,
-                  size: 16,
-                  color: AppColors.onSurfaceVariant,
-                ),
-                const SizedBox(width: AppSpacing.gutterSm),
-                Expanded(
-                  child: Text(
-                    notes!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BannerFooter extends StatelessWidget {
-  const _BannerFooter({
-    required this.totalBilled,
-    required this.totalPaid,
-    required this.canSettle,
-    required this.onSettle,
-  });
-
-  final double totalBilled;
-  final double totalPaid;
-  final bool canSettle;
-  final VoidCallback onSettle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Divider(color: AppColors.crispWhite.withValues(alpha: 0.14)),
-        const SizedBox(height: AppSpacing.gutterSm),
-        Row(
-          children: [
-            Expanded(
-              child: _MiniStat(
-                label: 'إجمالي الفواتير',
-                value: PartiesFormatters.formatCurrency(totalBilled),
-              ),
-            ),
-            Expanded(
-              child: _MiniStat(
-                label: 'إجمالي المدفوع',
-                value: PartiesFormatters.formatCurrency(totalPaid),
-              ),
-            ),
-          ],
-        ),
-        if (canSettle) ...[
-          const SizedBox(height: AppSpacing.gutterMd),
-          FilledButton.icon(
-            onPressed: onSettle,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.automotiveAmber,
-              foregroundColor: AppColors.crispWhite,
-              textStyle: theme.textTheme.labelLarge,
-            ),
-            icon: const Icon(Icons.payments_outlined, size: 18),
-            label: const Text('تسجيل دفعة سداد'),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: AppColors.crispWhite.withValues(alpha: 0.7),
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: theme.textTheme.titleSmall?.copyWith(
-            color: AppColors.crispWhite,
-            fontFeatures: AppTypography.tabularFeatures,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CenteredMessage extends StatelessWidget {
-  const _CenteredMessage({
-    required this.icon,
-    required this.title,
-    this.actionLabel,
-    this.onAction,
-    this.iconColor = AppColors.onSurfaceVariant,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.section),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 40, color: iconColor),
-          const SizedBox(height: AppSpacing.gutterSm),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall,
-            textAlign: TextAlign.center,
-          ),
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: AppSpacing.gutterMd),
-            OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
-          ],
-        ],
-      ),
     );
   }
 }

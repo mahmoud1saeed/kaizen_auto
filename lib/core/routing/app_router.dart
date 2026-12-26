@@ -13,7 +13,12 @@ import '../../features/invoices/presentation/controllers/invoices_list/invoices_
 import '../../features/invoices/presentation/pages/create_invoice_page.dart';
 import '../../features/invoices/presentation/pages/invoice_details_page.dart';
 import '../../features/invoices/presentation/pages/invoices_page.dart';
+import '../../features/parties/presentation/controllers/parties_list/parties_list_cubit.dart';
+import '../../features/parties/presentation/controllers/party_details/party_details_cubit.dart';
+import '../../features/parties/presentation/pages/parties_page.dart';
+import '../../features/parties/presentation/pages/party_details_page.dart';
 import '../di/service_locator.dart';
+import '../widgets/date_range_filter_bar.dart';
 import 'app_routes.dart';
 import 'app_shell_scaffold.dart';
 import 'placeholder_screen.dart';
@@ -77,11 +82,9 @@ final GoRouter appRouter = GoRouter(
             GoRoute(
               path: AppRoutes.accountsPath,
               name: AppRoutes.accountsName,
-              builder: (context, state) => const PlaceholderScreen(
-                title: 'الحسابات',
-                subtitle: 'أرصدة العملاء والموردين وسجل الدفعات',
-                icon: Icons.account_balance_wallet_outlined,
-                showSettingsAction: true,
+              builder: (context, state) => BlocProvider(
+                create: (_) => sl<PartiesListCubit>()..startWatching(),
+                child: const PartiesPage(),
               ),
             ),
           ],
@@ -130,6 +133,24 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       parentNavigatorKey: _rootNavigatorKey,
+      path: AppRoutes.partyDetailsPath,
+      name: AppRoutes.partyDetailsName,
+      builder: (context, state) {
+        final id = int.tryParse(state.pathParameters['id'] ?? '');
+        if (id == null || id <= 0) {
+          return RouteNotFoundScreen(error: state.error);
+        }
+        final initialFilter = _parseDateRangeFilter(state.uri.queryParameters);
+        return BlocProvider(
+          create: (_) =>
+              sl<PartyDetailsCubit>(param1: id, param2: initialFilter)
+                ..startWatching(),
+          child: const PartyDetailsPage(),
+        );
+      },
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
       path: AppRoutes.settingsPath,
       name: AppRoutes.settingsName,
       builder: (context, state) => const PlaceholderScreen(
@@ -140,3 +161,24 @@ final GoRouter appRouter = GoRouter(
     ),
   ],
 );
+
+DateRangeFilter _parseDateRangeFilter(Map<String, String> query) {
+  final presetName = query['preset'];
+  if (presetName == null || presetName == DateRangePreset.all.name) {
+    return DateRangeFilter.all;
+  }
+  if (presetName == DateRangePreset.week.name) {
+    return DateRangeFilter.thisWeek();
+  }
+  if (presetName == DateRangePreset.month.name) {
+    return DateRangeFilter.thisMonth();
+  }
+  if (presetName == DateRangePreset.custom.name) {
+    final start = DateTime.tryParse(query['start'] ?? '');
+    final end = DateTime.tryParse(query['end'] ?? '');
+    if (start != null && end != null && !end.isBefore(start)) {
+      return DateRangeFilter.custom(DateTimeRange(start: start, end: end));
+    }
+  }
+  return DateRangeFilter.all;
+}

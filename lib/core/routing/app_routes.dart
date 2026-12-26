@@ -21,6 +21,9 @@ abstract final class AppRoutes {
   static const String accountsPath = '/accounts';
   static const String accountsName = 'accounts';
 
+  static const String partyDetailsPath = '/accounts/:id';
+  static const String partyDetailsName = 'partyDetails';
+
   static const String settingsPath = '/settings';
   static const String settingsName = 'settings';
 }

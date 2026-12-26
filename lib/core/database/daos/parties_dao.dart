@@ -33,6 +33,19 @@ class PartiesDao extends DatabaseAccessor<AppDatabase> with _$PartiesDaoMixin {
         .get();
   }
 
+  Future<List<Party>> searchByNameOrPhone(String query, {PartyType? type}) {
+    final pattern = '%${query.trim()}%';
+    return (select(parties)
+          ..where((p) {
+            final textMatch = p.name.like(pattern) | p.phone.like(pattern);
+            return type == null
+                ? textMatch
+                : textMatch & p.type.equalsValue(type);
+          })
+          ..orderBy([(p) => OrderingTerm.asc(p.name)]))
+        .get();
+  }
+
   Future<int> insertParty(PartiesCompanion entry) =>
       into(parties).insert(entry);
 

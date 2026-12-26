@@ -11,14 +11,46 @@ class PaymentsDao extends DatabaseAccessor<AppDatabase>
     with _$PaymentsDaoMixin {
   PaymentsDao(super.attachedDatabase);
 
-  Stream<List<Payment>> watchAll() =>
-      (select(payments)..orderBy([(p) => OrderingTerm.desc(p.paidAt)])).watch();
-
-  Stream<List<Payment>> watchByParty(int partyId) =>
+  Stream<List<Payment>> watchAll({DateTime? startDate, DateTime? endDate}) =>
       (select(payments)
-            ..where((p) => p.partyId.equals(partyId))
-            ..orderBy([(p) => OrderingTerm.desc(p.paidAt)]))
+            ..where((p) => _dateRangeExpr(p, startDate, endDate))
+            ..orderBy([
+              (p) => OrderingTerm.desc(p.paidAt),
+              (p) => OrderingTerm.desc(p.id),
+            ]))
           .watch();
+
+  Stream<List<Payment>> watchByParty(
+    int partyId, {
+    DateTime? startDate,
+    DateTime? endDate,
+  }) =>
+      (select(payments)
+            ..where(
+              (p) =>
+                  p.partyId.equals(partyId) &
+                  _dateRangeExpr(p, startDate, endDate),
+            )
+            ..orderBy([
+              (p) => OrderingTerm.desc(p.paidAt),
+              (p) => OrderingTerm.desc(p.id),
+            ]))
+          .watch();
+
+  Expression<bool> _dateRangeExpr(
+    $PaymentsTable p,
+    DateTime? startDate,
+    DateTime? endDate,
+  ) {
+    Expression<bool> expr = const Constant(true);
+    if (startDate != null) {
+      expr = expr & p.paidAt.isBiggerOrEqualValue(startDate);
+    }
+    if (endDate != null) {
+      expr = expr & p.paidAt.isSmallerOrEqualValue(endDate);
+    }
+    return expr;
+  }
 
   Stream<List<Payment>> watchByInvoice(int invoiceId) =>
       (select(payments)

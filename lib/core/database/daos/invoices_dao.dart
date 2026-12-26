@@ -9,9 +9,14 @@ class InvoicesDao extends DatabaseAccessor<AppDatabase>
     with _$InvoicesDaoMixin {
   InvoicesDao(super.attachedDatabase);
 
-  Stream<List<Invoice>> watchAll() => (select(
-    invoices,
-  )..orderBy([(i) => OrderingTerm.desc(i.createdAt)])).watch();
+  Stream<List<Invoice>> watchAll({DateTime? startDate, DateTime? endDate}) =>
+      (select(invoices)
+            ..where((i) => _dateRangeExpr(i, startDate, endDate))
+            ..orderBy([
+              (i) => OrderingTerm.desc(i.createdAt),
+              (i) => OrderingTerm.desc(i.id),
+            ]))
+          .watch();
 
   Stream<List<Invoice>> watchRecent({int limit = 10}) =>
       (select(invoices)
@@ -19,17 +24,68 @@ class InvoicesDao extends DatabaseAccessor<AppDatabase>
             ..limit(limit))
           .watch();
 
-  Stream<List<Invoice>> watchByType(InvoiceType type) =>
+  Stream<List<Invoice>> watchByType(
+    InvoiceType type, {
+    DateTime? startDate,
+    DateTime? endDate,
+  }) =>
       (select(invoices)
-            ..where((i) => i.type.equalsValue(type))
-            ..orderBy([(i) => OrderingTerm.desc(i.createdAt)]))
+            ..where(
+              (i) =>
+                  i.type.equalsValue(type) &
+                  _dateRangeExpr(i, startDate, endDate),
+            )
+            ..orderBy([
+              (i) => OrderingTerm.desc(i.createdAt),
+              (i) => OrderingTerm.desc(i.id),
+            ]))
           .watch();
 
-  Stream<List<Invoice>> watchByParty(int partyId) =>
+  Stream<List<Invoice>> watchByParty(
+    int partyId, {
+    DateTime? startDate,
+    DateTime? endDate,
+  }) =>
       (select(invoices)
-            ..where((i) => i.partyId.equals(partyId))
-            ..orderBy([(i) => OrderingTerm.desc(i.createdAt)]))
+            ..where(
+              (i) =>
+                  i.partyId.equals(partyId) &
+                  _dateRangeExpr(i, startDate, endDate),
+            )
+            ..orderBy([
+              (i) => OrderingTerm.desc(i.createdAt),
+              (i) => OrderingTerm.desc(i.id),
+            ]))
           .watch();
+
+  Future<List<Invoice>> getOpenByParty(int partyId) =>
+      (select(invoices)
+            ..where(
+              (i) =>
+                  i.partyId.equals(partyId) &
+                  i.isVoided.equals(false) &
+                  i.remainingAmount.isBiggerThanValue(0),
+            )
+            ..orderBy([
+              (i) => OrderingTerm.asc(i.createdAt),
+              (i) => OrderingTerm.asc(i.id),
+            ]))
+          .get();
+
+  Expression<bool> _dateRangeExpr(
+    $InvoicesTable i,
+    DateTime? startDate,
+    DateTime? endDate,
+  ) {
+    Expression<bool> expr = const Constant(true);
+    if (startDate != null) {
+      expr = expr & i.createdAt.isBiggerOrEqualValue(startDate);
+    }
+    if (endDate != null) {
+      expr = expr & i.createdAt.isSmallerOrEqualValue(endDate);
+    }
+    return expr;
+  }
 
   Future<Invoice?> getById(int id) =>
       (select(invoices)..where((i) => i.id.equals(id))).getSingleOrNull();

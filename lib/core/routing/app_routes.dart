@@ -26,4 +26,7 @@ abstract final class AppRoutes {
 
   static const String settingsPath = '/settings';
   static const String settingsName = 'settings';
+
+  static const String lockPath = '/lock';
+  static const String lockName = 'lock';
 }

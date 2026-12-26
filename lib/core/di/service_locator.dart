@@ -1,4 +1,6 @@
 import 'package:get_it/get_it.dart';
+import 'package:kaizen_auto/core/di/auth_di.dart';
+import 'package:kaizen_auto/features/auth/presentation/controllers/auth_cubit.dart';
 import 'package:kaizen_auto/features/dashboard/data/datasources/dashboard_local_datasource.dart';
 import 'package:kaizen_auto/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:kaizen_auto/features/dashboard/domain/repositories/dashboard_repository.dart';
@@ -85,6 +87,8 @@ Future<void> setupDependencies() async {
   _registerPartiesFeature();
   _registerSettingsFeature();
   _registerDashboardFeature();
+  registerAuthFeature(sl);
+  await sl<AuthCubit>().initialize();
 }
 
 void _registerSettingsFeature() {

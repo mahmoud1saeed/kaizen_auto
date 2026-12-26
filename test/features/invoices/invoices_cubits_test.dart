@@ -1,6 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kaizen_auto/features/inventory/domain/entities/category_entity.dart';
+import 'package:kaizen_auto/features/inventory/domain/entities/inventory_failure.dart';
+import 'package:kaizen_auto/features/inventory/domain/entities/product_delete_outcome.dart';
+import 'package:kaizen_auto/features/inventory/domain/entities/product_entity.dart';
+import 'package:kaizen_auto/features/inventory/domain/repositories/inventory_repository.dart';
 import 'package:kaizen_auto/features/invoices/domain/entities/invoice_entity.dart';
 import 'package:kaizen_auto/features/invoices/domain/entities/invoice_enums.dart';
 import 'package:kaizen_auto/features/invoices/domain/repositories/invoices_repository.dart';
@@ -44,6 +49,41 @@ class _FakeRepo implements InvoicesRepository {
   @override
   Stream<InvoiceDetailsEntity?> watchInvoiceDetails(int id) =>
       const Stream.empty();
+}
+
+class _FakeInventoryRepo implements InventoryRepository {
+  @override
+  Stream<List<CategoryEntity>> watchCategories() => const Stream.empty();
+  @override
+  Stream<List<ProductEntity>> watchActiveProducts() => const Stream.empty();
+  @override
+  Future<InventoryResult<int>> addCategory(String name) =>
+      throw UnimplementedError();
+  @override
+  Future<InventoryResult<void>> renameCategory({
+    required int id,
+    required String name,
+  }) => throw UnimplementedError();
+  @override
+  Future<InventoryResult<void>> deleteCategory(int id) =>
+      throw UnimplementedError();
+  @override
+  Future<InventoryResult<int>> addProduct(ProductInput input) =>
+      throw UnimplementedError();
+  @override
+  Future<InventoryResult<void>> updateProduct({
+    required int id,
+    required ProductInput input,
+  }) => throw UnimplementedError();
+  @override
+  Future<InventoryResult<ProductDeleteOutcome>> deleteProduct(int id) =>
+      throw UnimplementedError();
+  @override
+  Future<InventoryResult<void>> adjustStock({
+    required int productId,
+    required double delta,
+    String? note,
+  }) => throw UnimplementedError();
 }
 
 InvoiceEntity _inv(
@@ -100,6 +140,7 @@ void main() {
         watchProductsUseCase: WatchInvoiceProductsUseCase(repository: repo),
         createPartyUseCase: CreatePartyUseCase(repository: repo),
         createInvoiceUseCase: CreateInvoiceUseCase(repository: repo),
+        inventoryRepository: _FakeInventoryRepo(),
       )..startWatching();
       repo.customers.add(const [
         InvoicePartyOption(

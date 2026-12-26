@@ -6,6 +6,7 @@ import 'package:kaizen_auto/core/di/inventory_di.dart';
 import 'package:kaizen_auto/core/di/invoices_di.dart';
 import 'package:kaizen_auto/core/di/parties_di.dart';
 import 'package:kaizen_auto/core/di/settings_di.dart';
+import 'package:kaizen_auto/core/di/updates_di.dart';
 import 'package:kaizen_auto/features/auth/presentation/controllers/auth_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,6 +41,7 @@ Future<void> setupDependencies() async {
   registerPartiesFeature(sl);
   registerSettingsFeature(sl);
   registerDashboardFeature(sl);
+  registerUpdatesFeature(sl);
   registerAuthFeature(sl);
   await sl<AuthCubit>().initialize();
 }

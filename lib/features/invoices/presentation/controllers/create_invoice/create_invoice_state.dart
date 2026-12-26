@@ -1,5 +1,6 @@
-import '../../../domain/entities/invoice_entity.dart';
-import '../../../domain/entities/invoice_enums.dart';
+import 'package:kaizen_auto/features/inventory/domain/entities/category_entity.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_entity.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_enums.dart';
 
 enum CreateInvoiceLoadStatus { initial, loading, ready, error }
 
@@ -54,6 +55,7 @@ class CreateInvoiceState {
     this.customers = const [],
     this.suppliers = const [],
     this.products = const [],
+    this.categories = const [],
     this.selectedPartyId,
     this.items = const [],
     this.discount = 0,
@@ -69,6 +71,7 @@ class CreateInvoiceState {
   final List<InvoicePartyOption> customers;
   final List<InvoicePartyOption> suppliers;
   final List<InvoiceProductOption> products;
+  final List<CategoryEntity> categories;
   final int? selectedPartyId;
   final List<DraftInvoiceItem> items;
   final double discount;
@@ -119,6 +122,7 @@ class CreateInvoiceState {
     List<InvoicePartyOption>? customers,
     List<InvoicePartyOption>? suppliers,
     List<InvoiceProductOption>? products,
+    List<CategoryEntity>? categories,
     int? selectedPartyId,
     bool clearSelectedParty = false,
     List<DraftInvoiceItem>? items,
@@ -135,6 +139,7 @@ class CreateInvoiceState {
     customers: customers ?? this.customers,
     suppliers: suppliers ?? this.suppliers,
     products: products ?? this.products,
+    categories: categories ?? this.categories,
     selectedPartyId: clearSelectedParty
         ? null
         : (selectedPartyId ?? this.selectedPartyId),

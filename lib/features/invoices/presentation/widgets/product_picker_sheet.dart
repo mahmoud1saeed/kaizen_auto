@@ -1,27 +1,30 @@
 import 'package:flutter/material.dart';
-
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../domain/entities/invoice_entity.dart';
-import '../../domain/entities/invoice_enums.dart';
-import '../utils/invoice_formatters.dart';
+import 'package:kaizen_auto/core/theme/app_colors.dart';
+import 'package:kaizen_auto/core/theme/app_tokens.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_entity.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_enums.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/product_picker_item_card.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/product_picker_widgets.dart';
 
 /// Searchable modal bottom sheet to pick an active product for an invoice line.
+/// On purchase invoices, optionally exposes a quick-add product trigger.
 class ProductPickerSheet extends StatefulWidget {
   const ProductPickerSheet({
     required this.products,
     required this.invoiceType,
+    this.onQuickAdd,
     super.key,
   });
 
   final List<InvoiceProductOption> products;
   final InvoiceDirection invoiceType;
+  final Future<InvoiceProductOption?> Function(String? initialName)? onQuickAdd;
 
   static Future<InvoiceProductOption?> show(
     BuildContext context, {
     required List<InvoiceProductOption> products,
     required InvoiceDirection invoiceType,
+    Future<InvoiceProductOption?> Function(String? initialName)? onQuickAdd,
   }) => showModalBottomSheet<InvoiceProductOption>(
     context: context,
     isScrollControlled: true,
@@ -29,8 +32,11 @@ class ProductPickerSheet extends StatefulWidget {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.xl)),
     ),
-    builder: (_) =>
-        ProductPickerSheet(products: products, invoiceType: invoiceType),
+    builder: (_) => ProductPickerSheet(
+      products: products,
+      invoiceType: invoiceType,
+      onQuickAdd: onQuickAdd,
+    ),
   );
 
   @override
@@ -41,21 +47,33 @@ class _ProductPickerSheetState extends State<ProductPickerSheet> {
   final _searchController = TextEditingController();
   String _query = '';
 
+  bool get _canQuickAdd =>
+      widget.invoiceType == InvoiceDirection.purchase &&
+      widget.onQuickAdd != null;
+
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
+  Future<void> _handleQuickAdd() async {
+    final trimmed = _query.trim();
+    final created = await widget.onQuickAdd?.call(
+      trimmed.isEmpty ? null : trimmed,
+    );
+    if (created != null && mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final trimmed = _query.trim().toLowerCase();
     final filtered = trimmed.isEmpty
         ? widget.products
         : widget.products
               .where((p) => p.name.toLowerCase().contains(trimmed))
               .toList(growable: false);
+    final quickAdd = _canQuickAdd ? _handleQuickAdd : null;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -77,75 +95,19 @@ class _ProductPickerSheetState extends State<ProductPickerSheet> {
                 borderRadius: AppRadii.pill,
               ),
             ),
-            Padding(
-              padding: const EdgeInsetsDirectional.all(AppSpacing.gutterLg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('اختر صنفاً', style: textTheme.headlineMedium),
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.gutterSm),
-                  TextField(
-                    controller: _searchController,
-                    autofocus: true,
-                    onChanged: (value) => setState(() => _query = value),
-                    decoration: InputDecoration(
-                      hintText: 'ابحث باسم الصنف...',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _query.isEmpty
-                          ? null
-                          : IconButton(
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() => _query = '');
-                              },
-                              icon: const Icon(Icons.clear, size: 18),
-                            ),
-                      filled: true,
-                      fillColor: AppColors.coolOffWhite,
-                      border: OutlineInputBorder(
-                        borderRadius: AppRadii.cardMd,
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: AppRadii.cardMd,
-                        borderSide: const BorderSide(
-                          color: AppColors.cardBorder,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: AppRadii.cardMd,
-                        borderSide: const BorderSide(
-                          color: AppColors.deepSlateNavy,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            ProductPickerHeader(
+              searchController: _searchController,
+              query: _query,
+              onQueryChanged: (value) => setState(() => _query = value),
+              onClose: () => Navigator.of(context).pop(),
+              onQuickAdd: quickAdd,
             ),
             const Divider(height: 1, color: AppColors.cardBorder),
             Expanded(
               child: filtered.isEmpty
-                  ? Center(
-                      child: Text(
-                        widget.products.isEmpty
-                            ? 'لا توجد أصناف نشطة في المخزون'
-                            : 'لا توجد أصناف مطابقة للبحث',
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
+                  ? ProductPickerEmptyState(
+                      hasAnyProducts: widget.products.isNotEmpty,
+                      onQuickAdd: quickAdd,
                     )
                   : ListView.separated(
                       controller: scrollController,
@@ -155,89 +117,11 @@ class _ProductPickerSheetState extends State<ProductPickerSheet> {
                       itemCount: filtered.length,
                       separatorBuilder: (_, _) =>
                           const SizedBox(height: AppSpacing.gutterSm),
-                      itemBuilder: (context, index) {
-                        final product = filtered[index];
-                        final price = product.defaultUnitPriceFor(
-                          widget.invoiceType,
-                        );
-                        final isOutOfStock =
-                            widget.invoiceType == InvoiceDirection.sale &&
-                            product.quantity <= 0;
-
-                        return Material(
-                          color: AppColors.coolOffWhite,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: AppRadii.cardMd,
-                            side: const BorderSide(
-                              color: AppColors.cardBorder,
-                              width: 1,
-                            ),
-                          ),
-                          child: InkWell(
-                            onTap: () => Navigator.of(context).pop(product),
-                            borderRadius: AppRadii.cardMd,
-                            child: Padding(
-                              padding: const EdgeInsetsDirectional.all(
-                                AppSpacing.gutterMd,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          product.name,
-                                          style: textTheme.titleSmall,
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          price == null
-                                              ? 'السعر غير محدد (قابل للإدخال)'
-                                              : InvoiceFormatters.formatCurrency(
-                                                  price,
-                                                ),
-                                          style: textTheme.labelMedium
-                                              ?.copyWith(
-                                                fontFeatures: AppTypography
-                                                    .tabularFeatures,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.gutterSm),
-                                  Container(
-                                    padding:
-                                        const EdgeInsetsDirectional.symmetric(
-                                          horizontal: AppSpacing.gutterMd,
-                                          vertical: AppSpacing.gutterXs,
-                                        ),
-                                    decoration: BoxDecoration(
-                                      color: isOutOfStock || product.isLowStock
-                                          ? AppColors.crimsonTint
-                                          : AppColors.emeraldTint,
-                                      borderRadius: AppRadii.pill,
-                                    ),
-                                    child: Text(
-                                      'متاح ${InvoiceFormatters.formatQuantity(product.quantity)}',
-                                      style: textTheme.labelSmall?.copyWith(
-                                        color:
-                                            isOutOfStock || product.isLowStock
-                                            ? AppColors.crimsonText
-                                            : AppColors.emeraldText,
-                                        fontFeatures:
-                                            AppTypography.tabularFeatures,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+                      itemBuilder: (context, index) => ProductPickerItemCard(
+                        product: filtered[index],
+                        invoiceType: widget.invoiceType,
+                        onTap: () => Navigator.of(context).pop(filtered[index]),
+                      ),
                     ),
             ),
           ],

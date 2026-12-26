@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:kaizen_auto/core/theme/app_colors.dart';
+import 'package:kaizen_auto/core/theme/app_tokens.dart';
+import 'package:kaizen_auto/core/theme/app_typography.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_entity.dart';
+import 'package:kaizen_auto/features/invoices/presentation/utils/invoice_formatters.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/invoice_status_badge.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../domain/entities/invoice_entity.dart';
-import '../utils/invoice_formatters.dart';
-import 'invoice_status_badge.dart';
-
-/// Outlined invoice row card matching `kaizen_auto_5/prices.png`.
+/// Outlined invoice row card displaying party name + date as the primary title
+/// and `#invoiceNumber` as secondary metadata.
 class InvoiceListCard extends StatelessWidget {
   const InvoiceListCard({
     required this.invoice,
@@ -22,6 +22,9 @@ class InvoiceListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final isMuted = invoice.isVoided;
+    final displayNumber = invoice.invoiceNumber.startsWith('#')
+        ? invoice.invoiceNumber
+        : '#${invoice.invoiceNumber}';
 
     return Material(
       color: AppColors.crispWhite,
@@ -43,6 +46,41 @@ class InvoiceListCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              invoice.displayPartyName,
+                              style: textTheme.titleSmall?.copyWith(
+                                decoration: isMuted
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsetsDirectional.symmetric(
+                              horizontal: AppSpacing.gutterXs,
+                            ),
+                            child: Text(
+                              '•',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            InvoiceFormatters.formatDate(invoice.createdAt),
+                            style: textTheme.labelSmall?.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                              fontFeatures: AppTypography.tabularFeatures,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.gutterXs + 2),
                       Wrap(
                         spacing: AppSpacing.gutterSm,
                         runSpacing: AppSpacing.gutterXs,
@@ -52,29 +90,11 @@ class InvoiceListCard extends StatelessWidget {
                           Directionality(
                             textDirection: TextDirection.ltr,
                             child: Text(
-                              invoice.invoiceNumber,
+                              displayNumber,
                               style: AppTypography.monoSmall,
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: AppSpacing.gutterXs + 2),
-                      Text(
-                        invoice.displayPartyName,
-                        style: textTheme.titleSmall?.copyWith(
-                          decoration: isMuted
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: AppSpacing.gutterXs),
-                      Text(
-                        InvoiceFormatters.formatDate(invoice.createdAt),
-                        style: textTheme.labelSmall?.copyWith(
-                          fontFeatures: AppTypography.tabularFeatures,
-                        ),
                       ),
                     ],
                   ),

@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import 'package:kaizen_auto/core/database/app_database.dart';
+import 'package:kaizen_auto/features/inventory/domain/repositories/inventory_repository.dart';
 import 'package:kaizen_auto/features/invoices/data/datasources/invoices_local_datasource.dart';
 import 'package:kaizen_auto/features/invoices/data/repositories/invoices_repository_impl.dart';
 import 'package:kaizen_auto/features/invoices/data/services/invoice_pdf_service.dart';
@@ -64,6 +65,7 @@ void registerInvoicesFeature(GetIt sl) {
         watchProductsUseCase: sl<WatchInvoiceProductsUseCase>(),
         createPartyUseCase: sl<CreatePartyUseCase>(),
         createInvoiceUseCase: sl<CreateInvoiceUseCase>(),
+        inventoryRepository: sl<InventoryRepository>(),
       ),
     )
     ..registerFactoryParam<InvoiceDetailsCubit, int, void>(

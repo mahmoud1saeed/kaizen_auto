@@ -10,7 +10,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await setupDependencies();
   runApp(const KaizenAutoApp());
-  
 }
 
 class KaizenAutoApp extends StatelessWidget {

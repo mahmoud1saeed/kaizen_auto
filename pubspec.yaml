@@ -1,7 +1,7 @@
 name: kaizen_auto
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.13.5
@@ -35,6 +35,12 @@ dependencies:
   pdf: ^3.14.0
   printing: ^6.0.0
   share_plus: ^13.3.1
+
+  # Optional in-app updater (GitHub Releases)
+  http: ^1.7.0
+  package_info_plus: ^10.2.2
+  device_info_plus: ^13.3.0
+  open_filex: ^5.0.0
 
 dev_dependencies:
   flutter_test:

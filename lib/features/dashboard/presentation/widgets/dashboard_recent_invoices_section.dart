@@ -96,6 +96,9 @@ class _RecentInvoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final displayNumber = invoice.invoiceNumber.startsWith('#')
+        ? invoice.invoiceNumber
+        : '#${invoice.invoiceNumber}';
     final (bg, fg, label) = switch (invoice.paymentStatus) {
       DashboardPaymentStatus.paid => (
         AppColors.emeraldTint,
@@ -131,18 +134,56 @@ class _RecentInvoiceCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      invoice.displayPartyName,
-                      style: textTheme.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            invoice.displayPartyName,
+                            style: textTheme.titleSmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: AppSpacing.gutterXs,
+                          ),
+                          child: Text(
+                            '•',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          DashboardFormatters.formatDate(invoice.createdAt),
+                          style: textTheme.labelSmall?.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                            fontFeatures: AppTypography.tabularFeatures,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.gutterXs),
-                    Text(
-                      DashboardFormatters.formatCurrency(invoice.total),
-                      style: textTheme.labelMedium?.copyWith(
-                        fontFeatures: AppTypography.tabularFeatures,
-                      ),
+                    Wrap(
+                      spacing: AppSpacing.gutterSm,
+                      runSpacing: AppSpacing.gutterXs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          DashboardFormatters.formatCurrency(invoice.total),
+                          style: textTheme.labelMedium?.copyWith(
+                            fontFeatures: AppTypography.tabularFeatures,
+                          ),
+                        ),
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            displayNumber,
+                            style: AppTypography.monoSmall,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

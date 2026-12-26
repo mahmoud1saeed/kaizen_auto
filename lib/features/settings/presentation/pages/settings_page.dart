@@ -8,6 +8,7 @@ import 'package:kaizen_auto/features/settings/presentation/controllers/settings_
 import 'package:kaizen_auto/features/settings/presentation/widgets/inventory_management_section.dart';
 import 'package:kaizen_auto/features/settings/presentation/widgets/security_section.dart';
 import 'package:kaizen_auto/features/settings/presentation/widgets/shop_info_section.dart';
+import 'package:kaizen_auto/features/updates/presentation/widgets/update_check_tile.dart';
 
 /// Settings screen (`الإعدادات`) aligned to `kaizen_auto_design_system.md`.
 class SettingsPage extends StatefulWidget {
@@ -113,6 +114,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: AppSpacing.gutterXl),
                 const InventoryManagementSection(),
+                const SizedBox(height: AppSpacing.gutterXl),
+                const UpdateCheckTile(),
                 const SizedBox(height: AppSpacing.gutterXl),
                 const SecuritySection(),
               ],

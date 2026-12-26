@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:kaizen_auto/features/invoices/data/services/invoice_pdf_header.dart';
 import 'package:kaizen_auto/features/invoices/data/services/invoice_pdf_widgets.dart';
 import 'package:kaizen_auto/features/invoices/domain/entities/invoice_entity.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_enums.dart';
 import 'package:kaizen_auto/features/settings/domain/entities/shop_settings.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
@@ -16,6 +17,38 @@ import 'package:share_plus/share_plus.dart';
 class InvoicePdfService {
   pw.Font? _regularFont;
   pw.Font? _boldFont;
+
+  /// Builds a sanitized PDF filename:
+  /// `<partyName>_<yyyy-MM-dd>_#<invoiceNumber>.pdf`.
+  static String buildPdfFileName(InvoiceEntity invoice) {
+    final fallbackParty = invoice.type == InvoiceDirection.sale
+        ? 'عميل_نقدي'
+        : 'مورد_نقدي';
+    final sanitizedParty = _sanitizeFileNamePart(invoice.partyName ?? '');
+    final safeParty = sanitizedParty.isEmpty ? fallbackParty : sanitizedParty;
+
+    final d = invoice.createdAt;
+    final datePart =
+        '${d.year.toString().padLeft(4, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+
+    final rawNumber = invoice.invoiceNumber.trim();
+    final cleanNumber = rawNumber.startsWith('#')
+        ? rawNumber.substring(1)
+        : rawNumber;
+    final sanitizedNumber = _sanitizeFileNamePart(cleanNumber);
+    final safeNumber = sanitizedNumber.isEmpty ? 'invoice' : sanitizedNumber;
+
+    return '${safeParty}_${datePart}_#$safeNumber.pdf';
+  }
+
+  static String _sanitizeFileNamePart(String input) => input
+      .trim()
+      .replaceAll(RegExp(r'[/\\:*?"<>|]'), '')
+      .replaceAll(RegExp(r'\s+'), '_')
+      .replaceAll(RegExp(r'_+'), '_')
+      .replaceAll(RegExp(r'^_+|_+$'), '');
 
   Future<(pw.Font, pw.Font)> _loadFonts() async {
     final regular =
@@ -88,11 +121,8 @@ class InvoicePdfService {
       shopSettings: shopSettings,
     );
     final dir = await getTemporaryDirectory();
-    final safeName = details.invoice.invoiceNumber.replaceAll(
-      RegExp(r'[^\w\-]+'),
-      '_',
-    );
-    final file = File('${dir.path}/$safeName.pdf');
+    final fileName = buildPdfFileName(details.invoice);
+    final file = File('${dir.path}/$fileName');
     await file.writeAsBytes(bytes, flush: true);
 
     await SharePlus.instance.share(
@@ -114,7 +144,7 @@ class InvoicePdfService {
       shopSettings: shopSettings,
     );
     await Printing.layoutPdf(
-      name: '${details.invoice.invoiceNumber}.pdf',
+      name: buildPdfFileName(details.invoice),
       onLayout: (_) async => bytes,
     );
   }

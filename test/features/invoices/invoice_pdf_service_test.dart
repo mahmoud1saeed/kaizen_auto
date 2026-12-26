@@ -17,6 +17,7 @@ InvoiceDetailsEntity _buildDetails({
   int? partyId,
   String? partyName,
   bool isVoided = false,
+  DateTime? createdAt,
 }) {
   final total = subtotal - discount;
   final effectivePaid = status == InvoicePaymentStatus.paid
@@ -36,7 +37,7 @@ InvoiceDetailsEntity _buildDetails({
       remainingAmount: total - effectivePaid,
       paymentStatus: status,
       isVoided: isVoided,
-      createdAt: DateTime(2026, 12, 26, 14, 30),
+      createdAt: createdAt ?? DateTime(2026, 12, 26, 14, 30),
     ),
     items: const [
       InvoiceItemEntity(
@@ -81,9 +82,7 @@ void main() {
   group('InvoicePdfService', () {
     late InvoicePdfService service;
 
-    setUpAll(() {
-      service = InvoicePdfService();
-    });
+    setUpAll(() => service = InvoicePdfService());
 
     test('generates PDF for paid sale with party and shop settings', () async {
       final bytes = await service.generateInvoicePdf(
@@ -163,5 +162,85 @@ void main() {
         _expectValidPdf(minimal);
       },
     );
+  });
+
+  group('InvoicePdfService.buildPdfFileName', () {
+    test('formats party name, zero-padded date, and invoice number', () {
+      final invoice = _buildDetails(
+        number: 'SAL-2026-0001',
+        type: InvoiceDirection.sale,
+        status: InvoicePaymentStatus.paid,
+        subtotal: 500,
+        partyName: 'أحمد محمود',
+        createdAt: DateTime(2026, 1, 5),
+      ).invoice;
+      expect(
+        InvoicePdfService.buildPdfFileName(invoice),
+        'أحمد_محمود_2026-01-05_#SAL-2026-0001.pdf',
+      );
+    });
+
+    test('uses Arabic cash fallback when partyName is null or blank', () {
+      final sale = _buildDetails(
+        number: 'SAL-2',
+        type: InvoiceDirection.sale,
+        status: InvoicePaymentStatus.paid,
+        subtotal: 100,
+      ).invoice;
+      final purchase = _buildDetails(
+        number: 'PUR-2',
+        type: InvoiceDirection.purchase,
+        status: InvoicePaymentStatus.paid,
+        subtotal: 100,
+        partyName: '   ',
+      ).invoice;
+      expect(
+        InvoicePdfService.buildPdfFileName(sale),
+        'عميل_نقدي_2026-12-26_#SAL-2.pdf',
+      );
+      expect(
+        InvoicePdfService.buildPdfFileName(purchase),
+        'مورد_نقدي_2026-12-26_#PUR-2.pdf',
+      );
+    });
+
+    test('strips illegal filename chars and avoids duplicate # prefix', () {
+      final invoice = _buildDetails(
+        number: '#PUR/2026:0003',
+        type: InvoiceDirection.purchase,
+        status: InvoicePaymentStatus.credit,
+        subtotal: 1000,
+        partyName: r'شركة النور / فرع: "1" *test? <A> | B\C',
+      ).invoice;
+      expect(
+        InvoicePdfService.buildPdfFileName(invoice),
+        'شركة_النور_فرع_1_test_A_BC_2026-12-26_#PUR20260003.pdf',
+      );
+    });
+
+    test('falls back when partyName has only illegal characters', () {
+      final sale = _buildDetails(
+        number: 'SAL-9',
+        type: InvoiceDirection.sale,
+        status: InvoicePaymentStatus.paid,
+        subtotal: 50,
+        partyName: r'/\:*?"<>|',
+      ).invoice;
+      final purchase = _buildDetails(
+        number: 'PUR-9',
+        type: InvoiceDirection.purchase,
+        status: InvoicePaymentStatus.paid,
+        subtotal: 50,
+        partyName: '///',
+      ).invoice;
+      expect(
+        InvoicePdfService.buildPdfFileName(sale),
+        'عميل_نقدي_2026-12-26_#SAL-9.pdf',
+      );
+      expect(
+        InvoicePdfService.buildPdfFileName(purchase),
+        'مورد_نقدي_2026-12-26_#PUR-9.pdf',
+      );
+    });
   });
 }

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:kaizen_auto/core/routing/app_routes.dart';
 import 'package:kaizen_auto/core/theme/app_colors.dart';
 import 'package:kaizen_auto/core/theme/app_tokens.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_entity.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_enums.dart';
 import 'package:kaizen_auto/features/invoices/domain/entities/invoice_failure.dart';
 import 'package:kaizen_auto/features/invoices/presentation/controllers/create_invoice/create_invoice_cubit.dart';
 import 'package:kaizen_auto/features/invoices/presentation/controllers/create_invoice/create_invoice_state.dart';
@@ -11,6 +13,7 @@ import 'package:kaizen_auto/features/invoices/presentation/widgets/create_invoic
 import 'package:kaizen_auto/features/invoices/presentation/widgets/invoices_empty_state.dart';
 import 'package:kaizen_auto/features/invoices/presentation/widgets/product_picker_sheet.dart';
 import 'package:kaizen_auto/features/invoices/presentation/widgets/quick_party_sheet.dart';
+import 'package:kaizen_auto/features/invoices/presentation/widgets/quick_product_sheet.dart';
 
 /// Create Invoice screen (`فاتورة جديدة`) matching `kaizen_auto_4/buy bill.png`.
 class CreateInvoicePage extends StatefulWidget {
@@ -50,9 +53,41 @@ class _CreateInvoicePageState extends State<CreateInvoicePage> {
       context,
       products: state.products,
       invoiceType: state.type,
+      onQuickAdd: state.type == InvoiceDirection.purchase
+          ? (initialName) => _openQuickProductSheet(initialName: initialName)
+          : null,
     );
     if (selected == null || !mounted) return;
     context.read<CreateInvoiceCubit>().addProduct(selected);
+  }
+
+  Future<InvoiceProductOption?> _openQuickProductSheet({
+    String? initialName,
+  }) async {
+    final cubit = context.read<CreateInvoiceCubit>();
+    final created = await QuickProductSheet.show(
+      context,
+      categories: cubit.state.categories,
+      initialName: initialName,
+      onCreate:
+          ({
+            required categoryId,
+            required name,
+            purchasePrice,
+            sellPrice,
+            minStock,
+          }) => cubit.createQuickProduct(
+            categoryId: categoryId,
+            name: name,
+            purchasePrice: purchasePrice,
+            sellPrice: sellPrice,
+            minStock: minStock,
+          ),
+    );
+    if (created != null && mounted) {
+      _showSnack('تمت إضافة الصنف "${created.name}" للفاتورة');
+    }
+    return created;
   }
 
   Future<void> _openQuickPartySheet(CreateInvoiceState state) async {

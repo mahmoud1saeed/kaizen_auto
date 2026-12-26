@@ -1,15 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../../domain/entities/invoice_entity.dart';
-import '../../../domain/entities/invoice_enums.dart';
-import '../../../domain/entities/invoice_failure.dart';
-import '../../../domain/usecases/create_invoice_usecase.dart';
-import '../../../domain/usecases/create_party_usecase.dart';
-import '../../../domain/usecases/watch_invoice_products_usecase.dart';
-import '../../../domain/usecases/watch_parties_usecase.dart';
-import 'create_invoice_state.dart';
+import 'package:kaizen_auto/features/inventory/domain/entities/category_entity.dart';
+import 'package:kaizen_auto/features/inventory/domain/repositories/inventory_repository.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_entity.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_enums.dart';
+import 'package:kaizen_auto/features/invoices/domain/entities/invoice_failure.dart';
+import 'package:kaizen_auto/features/invoices/domain/usecases/create_invoice_usecase.dart';
+import 'package:kaizen_auto/features/invoices/domain/usecases/create_party_usecase.dart';
+import 'package:kaizen_auto/features/invoices/domain/usecases/watch_invoice_products_usecase.dart';
+import 'package:kaizen_auto/features/invoices/domain/usecases/watch_parties_usecase.dart';
+import 'package:kaizen_auto/features/invoices/presentation/controllers/create_invoice/create_invoice_state.dart';
+import 'package:kaizen_auto/features/invoices/presentation/controllers/create_invoice/draft_invoice_item_ops.dart';
+import 'package:kaizen_auto/features/invoices/presentation/controllers/create_invoice/quick_product_helper.dart';
 
 /// Drives the Create Invoice form (`فاتورة جديدة`) matching `kaizen_auto_4`.
 class CreateInvoiceCubit extends Cubit<CreateInvoiceState> {
@@ -18,17 +21,19 @@ class CreateInvoiceCubit extends Cubit<CreateInvoiceState> {
     required this._watchProductsUseCase,
     required this._createPartyUseCase,
     required this._createInvoiceUseCase,
+    required this._inventoryRepository,
   }) : super(const CreateInvoiceState());
 
   final WatchPartiesUseCase _watchPartiesUseCase;
   final WatchInvoiceProductsUseCase _watchProductsUseCase;
   final CreatePartyUseCase _createPartyUseCase;
   final CreateInvoiceUseCase _createInvoiceUseCase;
+  final InventoryRepository _inventoryRepository;
 
   StreamSubscription<List<InvoicePartyOption>>? _customersSub;
   StreamSubscription<List<InvoicePartyOption>>? _suppliersSub;
   StreamSubscription<List<InvoiceProductOption>>? _productsSub;
-
+  StreamSubscription<List<CategoryEntity>>? _categoriesSub;
   bool _hasCustomers = false;
   bool _hasSuppliers = false;
   bool _hasProducts = false;
@@ -41,10 +46,10 @@ class CreateInvoiceCubit extends Cubit<CreateInvoiceState> {
         clearErrorMessage: true,
       ),
     );
-
     _customersSub?.cancel();
     _suppliersSub?.cancel();
     _productsSub?.cancel();
+    _categoriesSub?.cancel();
 
     _customersSub = _watchPartiesUseCase(InvoicePartyType.customer).listen((
       customers,
@@ -66,28 +71,19 @@ class CreateInvoiceCubit extends Cubit<CreateInvoiceState> {
 
     _productsSub = _watchProductsUseCase().listen((products) {
       _hasProducts = true;
-      final byId = {for (final p in products) p.id: p};
-      final syncedItems = state.items
-          .map((item) {
-            final latest = byId[item.productId];
-            if (latest == null) return item;
-            return item.copyWith(
-              productName: latest.name,
-              availableStock: latest.quantity,
-              defaultSellPrice: latest.sellPrice,
-              defaultPurchasePrice: latest.purchasePrice,
-            );
-          })
-          .toList(growable: false);
-
       emit(
         state.copyWith(
           products: products,
-          items: syncedItems,
+          items: DraftInvoiceItemOps.syncWithProducts(state.items, products),
           loadStatus: _resolvedLoadStatus(),
         ),
       );
     }, onError: (_) => _emitLoadError());
+
+    _categoriesSub = _inventoryRepository.watchCategories().listen(
+      (categories) => emit(state.copyWith(categories: categories)),
+      onError: (_) {},
+    );
   }
 
   CreateInvoiceLoadStatus _resolvedLoadStatus() =>
@@ -95,32 +91,20 @@ class CreateInvoiceCubit extends Cubit<CreateInvoiceState> {
       ? CreateInvoiceLoadStatus.ready
       : CreateInvoiceLoadStatus.loading;
 
-  void _emitLoadError() {
-    emit(
-      state.copyWith(
-        loadStatus: CreateInvoiceLoadStatus.error,
-        errorMessage: 'تعذر تحميل البيانات اللازمة لإنشاء الفاتورة',
-      ),
-    );
-  }
+  void _emitLoadError() => emit(
+    state.copyWith(
+      loadStatus: CreateInvoiceLoadStatus.error,
+      errorMessage: 'تعذر تحميل البيانات اللازمة لإنشاء الفاتورة',
+    ),
+  );
 
   void setType(InvoiceDirection nextType) {
     if (state.type == nextType) return;
-
-    final updatedItems = state.items
-        .map((item) {
-          final nextDefault = nextType == InvoiceDirection.sale
-              ? item.defaultSellPrice
-              : item.defaultPurchasePrice;
-          return item.copyWith(unitPrice: nextDefault ?? item.unitPrice);
-        })
-        .toList(growable: false);
-
     emit(
       state.copyWith(
         type: nextType,
         clearSelectedParty: true,
-        items: updatedItems,
+        items: DraftInvoiceItemOps.applyDirectionPrices(state.items, nextType),
         priceSyncRevision: state.priceSyncRevision + 1,
         clearErrorMessage: true,
       ),
@@ -135,87 +119,46 @@ class CreateInvoiceCubit extends Cubit<CreateInvoiceState> {
     ),
   );
 
-  void addProduct(InvoiceProductOption product) {
-    final existingIdx = state.items.indexWhere(
-      (i) => i.productId == product.id,
-    );
-    if (existingIdx != -1) {
-      final updated = [...state.items];
-      final existing = updated[existingIdx];
-      updated[existingIdx] = existing.copyWith(quantity: existing.quantity + 1);
-      emit(state.copyWith(items: updated, clearErrorMessage: true));
-      return;
-    }
-
-    final defaultPrice = product.defaultUnitPriceFor(state.type) ?? 0;
-    final nextItem = DraftInvoiceItem(
-      productId: product.id,
-      productName: product.name,
-      availableStock: product.quantity,
-      quantity: 1,
-      unitPrice: defaultPrice,
-      defaultSellPrice: product.sellPrice,
-      defaultPurchasePrice: product.purchasePrice,
-    );
-    emit(
-      state.copyWith(
-        items: [...state.items, nextItem],
-        clearErrorMessage: true,
+  void addProduct(InvoiceProductOption product) => emit(
+    state.copyWith(
+      items: DraftInvoiceItemOps.addOrIncrement(
+        state.items,
+        product,
+        state.type,
       ),
-    );
-  }
+      clearErrorMessage: true,
+    ),
+  );
 
-  void stepItemQuantity(int productId, double delta) {
-    final updated = state.items
-        .map((item) {
-          if (item.productId != productId) return item;
-          final nextQty = (item.quantity + delta).clamp(1.0, 999999.0);
-          return item.copyWith(quantity: nextQty);
-        })
-        .toList(growable: false);
-    emit(state.copyWith(items: updated, clearErrorMessage: true));
-  }
+  void stepItemQuantity(int productId, double delta) => emit(
+    state.copyWith(
+      items: DraftInvoiceItemOps.stepQuantity(state.items, productId, delta),
+      clearErrorMessage: true,
+    ),
+  );
 
-  void updateItemUnitPrice(int productId, double price) {
-    final sanitized = price < 0 ? 0.0 : price;
-    final updated = state.items
-        .map(
-          (item) => item.productId == productId
-              ? item.copyWith(unitPrice: sanitized)
-              : item,
-        )
-        .toList(growable: false);
-    emit(state.copyWith(items: updated, clearErrorMessage: true));
-  }
+  void updateItemUnitPrice(int productId, double price) => emit(
+    state.copyWith(
+      items: DraftInvoiceItemOps.updateUnitPrice(state.items, productId, price),
+      clearErrorMessage: true,
+    ),
+  );
 
-  void removeItem(int productId) {
-    final updated = state.items
-        .where((i) => i.productId != productId)
-        .toList(growable: false);
-    emit(state.copyWith(items: updated, clearErrorMessage: true));
-  }
+  void removeItem(int productId) => emit(
+    state.copyWith(
+      items: state.items
+          .where((i) => i.productId != productId)
+          .toList(growable: false),
+      clearErrorMessage: true,
+    ),
+  );
 
-  void setDiscount(double discount) {
-    emit(
-      state.copyWith(
-        discount: discount < 0 ? 0 : discount,
-        clearErrorMessage: true,
-      ),
-    );
-  }
-
-  void setPaymentStatus(InvoicePaymentStatus status) {
-    emit(state.copyWith(paymentStatus: status, clearErrorMessage: true));
-  }
-
-  void setPaidAmount(double amount) {
-    emit(
-      state.copyWith(
-        paidAmount: amount < 0 ? 0 : amount,
-        clearErrorMessage: true,
-      ),
-    );
-  }
+  void setDiscount(double d) =>
+      emit(state.copyWith(discount: d < 0 ? 0 : d, clearErrorMessage: true));
+  void setPaymentStatus(InvoicePaymentStatus s) =>
+      emit(state.copyWith(paymentStatus: s, clearErrorMessage: true));
+  void setPaidAmount(double a) =>
+      emit(state.copyWith(paidAmount: a < 0 ? 0 : a, clearErrorMessage: true));
 
   Future<InvoiceResult<InvoicePartyOption>> createQuickParty({
     required String name,
@@ -236,23 +179,41 @@ class CreateInvoiceCubit extends Cubit<CreateInvoiceState> {
     return result;
   }
 
+  /// Creates a product with `quantity = 0` to avoid double-counting on save.
+  Future<InvoiceResult<InvoiceProductOption>> createQuickProduct({
+    required int categoryId,
+    required String name,
+    double? purchasePrice,
+    double? sellPrice,
+    double? minStock,
+  }) async {
+    final result = await createQuickProductWithZeroStock(
+      inventoryRepository: _inventoryRepository,
+      categoryId: categoryId,
+      name: name,
+      purchasePrice: purchasePrice,
+      sellPrice: sellPrice,
+      minStock: minStock,
+    );
+    if (result case InvoiceSuccess(:final value)) addProduct(value);
+    return result;
+  }
+
   Future<InvoiceResult<InvoiceEntity>> saveInvoice() async {
     if (state.isSubmitting) {
       return const InvoiceError(InvoiceFailure('جاري حفظ الفاتورة...'));
     }
-
     emit(state.copyWith(isSubmitting: true, clearErrorMessage: true));
-
     final result = await _createInvoiceUseCase(
       CreateInvoiceInput(
         type: state.type,
         partyId: state.selectedPartyId,
         items: state.items
             .map(
-              (item) => CreateInvoiceLineInput(
-                productId: item.productId,
-                quantity: item.quantity,
-                unitPrice: item.unitPrice,
+              (i) => CreateInvoiceLineInput(
+                productId: i.productId,
+                quantity: i.quantity,
+                unitPrice: i.unitPrice,
               ),
             )
             .toList(growable: false),
@@ -261,7 +222,6 @@ class CreateInvoiceCubit extends Cubit<CreateInvoiceState> {
         paidAmount: state.paidAmount,
       ),
     );
-
     switch (result) {
       case InvoiceSuccess():
         emit(state.copyWith(isSubmitting: false, clearErrorMessage: true));
@@ -278,6 +238,7 @@ class CreateInvoiceCubit extends Cubit<CreateInvoiceState> {
     await _customersSub?.cancel();
     await _suppliersSub?.cancel();
     await _productsSub?.cancel();
+    await _categoriesSub?.cancel();
     return super.close();
   }
 }

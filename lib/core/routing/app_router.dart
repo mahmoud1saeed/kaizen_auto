@@ -6,6 +6,13 @@ import '../../features/inventory/presentation/controllers/categories/categories_
 import '../../features/inventory/presentation/controllers/inventory/inventory_cubit.dart';
 import '../../features/inventory/presentation/pages/categories_page.dart';
 import '../../features/inventory/presentation/pages/inventory_page.dart';
+import '../../features/invoices/domain/entities/invoice_enums.dart';
+import '../../features/invoices/presentation/controllers/create_invoice/create_invoice_cubit.dart';
+import '../../features/invoices/presentation/controllers/invoice_details/invoice_details_cubit.dart';
+import '../../features/invoices/presentation/controllers/invoices_list/invoices_list_cubit.dart';
+import '../../features/invoices/presentation/pages/create_invoice_page.dart';
+import '../../features/invoices/presentation/pages/invoice_details_page.dart';
+import '../../features/invoices/presentation/pages/invoices_page.dart';
 import '../di/service_locator.dart';
 import 'app_routes.dart';
 import 'app_shell_scaffold.dart';
@@ -58,11 +65,9 @@ final GoRouter appRouter = GoRouter(
             GoRoute(
               path: AppRoutes.invoicesPath,
               name: AppRoutes.invoicesName,
-              builder: (context, state) => const PlaceholderScreen(
-                title: 'الفواتير',
-                subtitle: 'فواتير البيع والشراء وحالات السداد',
-                icon: Icons.receipt_long_outlined,
-                showSettingsAction: true,
+              builder: (context, state) => BlocProvider(
+                create: (_) => sl<InvoicesListCubit>()..startWatching(),
+                child: const InvoicesPage(),
               ),
             ),
           ],
@@ -91,6 +96,37 @@ final GoRouter appRouter = GoRouter(
         create: (_) => sl<CategoriesCubit>()..startWatching(),
         child: const CategoriesPage(),
       ),
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
+      path: AppRoutes.invoiceCreatePath,
+      name: AppRoutes.invoiceCreateName,
+      builder: (context, state) {
+        final rawType = state.uri.queryParameters['type'];
+        final initialType = rawType == InvoiceDirection.purchase.name
+            ? InvoiceDirection.purchase
+            : InvoiceDirection.sale;
+        return BlocProvider(
+          create: (_) =>
+              sl<CreateInvoiceCubit>()..startWatching(initialType: initialType),
+          child: const CreateInvoicePage(),
+        );
+      },
+    ),
+    GoRoute(
+      parentNavigatorKey: _rootNavigatorKey,
+      path: AppRoutes.invoiceDetailsPath,
+      name: AppRoutes.invoiceDetailsName,
+      builder: (context, state) {
+        final id = int.tryParse(state.pathParameters['id'] ?? '');
+        if (id == null || id <= 0) {
+          return RouteNotFoundScreen(error: state.error);
+        }
+        return BlocProvider(
+          create: (_) => sl<InvoiceDetailsCubit>(param1: id)..startWatching(),
+          child: const InvoiceDetailsPage(),
+        );
+      },
     ),
     GoRoute(
       parentNavigatorKey: _rootNavigatorKey,

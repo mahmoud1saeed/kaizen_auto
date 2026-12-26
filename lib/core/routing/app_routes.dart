@@ -12,6 +12,12 @@ abstract final class AppRoutes {
   static const String invoicesPath = '/invoices';
   static const String invoicesName = 'invoices';
 
+  static const String invoiceCreatePath = '/invoices/new';
+  static const String invoiceCreateName = 'invoiceCreate';
+
+  static const String invoiceDetailsPath = '/invoices/:id';
+  static const String invoiceDetailsName = 'invoiceDetails';
+
   static const String accountsPath = '/accounts';
   static const String accountsName = 'accounts';
 

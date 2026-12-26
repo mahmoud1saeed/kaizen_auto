@@ -14,6 +14,19 @@ import '../../features/inventory/domain/usecases/watch_active_products_usecase.d
 import '../../features/inventory/domain/usecases/watch_categories_usecase.dart';
 import '../../features/inventory/presentation/controllers/categories/categories_cubit.dart';
 import '../../features/inventory/presentation/controllers/inventory/inventory_cubit.dart';
+import '../../features/invoices/data/datasources/invoices_local_datasource.dart';
+import '../../features/invoices/data/repositories/invoices_repository_impl.dart';
+import '../../features/invoices/domain/repositories/invoices_repository.dart';
+import '../../features/invoices/domain/usecases/create_invoice_usecase.dart';
+import '../../features/invoices/domain/usecases/create_party_usecase.dart';
+import '../../features/invoices/domain/usecases/void_invoice_usecase.dart';
+import '../../features/invoices/domain/usecases/watch_invoice_details_usecase.dart';
+import '../../features/invoices/domain/usecases/watch_invoice_products_usecase.dart';
+import '../../features/invoices/domain/usecases/watch_invoices_usecase.dart';
+import '../../features/invoices/domain/usecases/watch_parties_usecase.dart';
+import '../../features/invoices/presentation/controllers/create_invoice/create_invoice_cubit.dart';
+import '../../features/invoices/presentation/controllers/invoice_details/invoice_details_cubit.dart';
+import '../../features/invoices/presentation/controllers/invoices_list/invoices_list_cubit.dart';
 import '../database/app_database.dart';
 
 final GetIt sl = GetIt.instance;
@@ -40,6 +53,7 @@ Future<void> setupDependencies() async {
     );
 
   _registerInventoryFeature();
+  _registerInvoicesFeature();
 }
 
 void _registerInventoryFeature() {
@@ -101,6 +115,64 @@ void _registerInventoryFeature() {
         addCategoryUseCase: sl<AddCategoryUseCase>(),
         renameCategoryUseCase: sl<RenameCategoryUseCase>(),
         deleteCategoryUseCase: sl<DeleteCategoryUseCase>(),
+      ),
+    );
+}
+
+void _registerInvoicesFeature() {
+  sl
+    ..registerLazySingleton<InvoicesLocalDataSource>(
+      () => InvoicesLocalDataSource(
+        database: sl<AppDatabase>(),
+        invoicesDao: sl<InvoicesDao>(),
+        productsDao: sl<ProductsDao>(),
+        stockMovementsDao: sl<StockMovementsDao>(),
+        partiesDao: sl<PartiesDao>(),
+        paymentsDao: sl<PaymentsDao>(),
+      ),
+    )
+    ..registerLazySingleton<InvoicesRepository>(
+      () => InvoicesRepositoryImpl(
+        localDataSource: sl<InvoicesLocalDataSource>(),
+      ),
+    )
+    ..registerLazySingleton<WatchInvoicesUseCase>(
+      () => WatchInvoicesUseCase(repository: sl<InvoicesRepository>()),
+    )
+    ..registerLazySingleton<WatchInvoiceDetailsUseCase>(
+      () => WatchInvoiceDetailsUseCase(repository: sl<InvoicesRepository>()),
+    )
+    ..registerLazySingleton<WatchPartiesUseCase>(
+      () => WatchPartiesUseCase(repository: sl<InvoicesRepository>()),
+    )
+    ..registerLazySingleton<WatchInvoiceProductsUseCase>(
+      () => WatchInvoiceProductsUseCase(repository: sl<InvoicesRepository>()),
+    )
+    ..registerLazySingleton<CreatePartyUseCase>(
+      () => CreatePartyUseCase(repository: sl<InvoicesRepository>()),
+    )
+    ..registerLazySingleton<CreateInvoiceUseCase>(
+      () => CreateInvoiceUseCase(repository: sl<InvoicesRepository>()),
+    )
+    ..registerLazySingleton<VoidInvoiceUseCase>(
+      () => VoidInvoiceUseCase(repository: sl<InvoicesRepository>()),
+    )
+    ..registerFactory<InvoicesListCubit>(
+      () => InvoicesListCubit(watchInvoicesUseCase: sl<WatchInvoicesUseCase>()),
+    )
+    ..registerFactory<CreateInvoiceCubit>(
+      () => CreateInvoiceCubit(
+        watchPartiesUseCase: sl<WatchPartiesUseCase>(),
+        watchProductsUseCase: sl<WatchInvoiceProductsUseCase>(),
+        createPartyUseCase: sl<CreatePartyUseCase>(),
+        createInvoiceUseCase: sl<CreateInvoiceUseCase>(),
+      ),
+    )
+    ..registerFactoryParam<InvoiceDetailsCubit, int, void>(
+      (invoiceId, _) => InvoiceDetailsCubit(
+        invoiceId: invoiceId,
+        watchInvoiceDetailsUseCase: sl<WatchInvoiceDetailsUseCase>(),
+        voidInvoiceUseCase: sl<VoidInvoiceUseCase>(),
       ),
     );
 }

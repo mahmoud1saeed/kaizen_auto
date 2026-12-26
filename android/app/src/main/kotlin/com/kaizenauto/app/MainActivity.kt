@@ -1,4 +1,4 @@
-package com.example.kaizen_auto
+﻿package com.kaizenauto.app
 
 import io.flutter.embedding.android.FlutterActivity
 
